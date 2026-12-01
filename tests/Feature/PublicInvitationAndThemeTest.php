@@ -269,3 +269,16 @@ test('post too large exception renders graceful response and editor enables clie
         ->and($rendered->getContent())->toContain('Ukuran File Terlalu Besar')
         ->and($rendered->getContent())->toContain('/events/'.$event->id.'/editor?panel=media');
 });
+
+test('trust proxies preserves https scheme for assets and routes behind reverse proxy', function () {
+    $response = $this->withHeaders([
+        'X-Forwarded-Proto' => 'https',
+        'X-Forwarded-Host' => 'mydayrsvp-production.up.railway.app',
+        'X-Forwarded-Port' => '443',
+    ])->get('/login');
+
+    $response->assertOk()
+        ->assertSee('https://mydayrsvp-production.up.railway.app/build/assets/', false)
+        ->assertSee('action="https://mydayrsvp-production.up.railway.app/login"', false)
+        ->assertDontSee('http://mydayrsvp-production.up.railway.app', false);
+});
