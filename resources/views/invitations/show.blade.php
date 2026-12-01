@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" class="scroll-smooth">
+<html lang="id" class="scroll-smooth snap-y snap-proximity">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -166,20 +166,23 @@
             </div>
         @endif
 
-        @foreach ($sections as $section)
+        @foreach ($sections as $sectionIdx => $section)
             @php
                 $sKey = $section['key'];
+                $nextSectionKey = $sections[$sectionIdx + 1]['key'] ?? null;
                 $bgMedia = $backgrounds->get($sKey);
                 $bgStyle = $bgMedia
                     ? "background-image: linear-gradient(var(--color-overlay), var(--color-overlay)), url('".e($bgMedia->url())."'); background-size: cover; background-position: center;"
                     : '';
+                $nextArrowClass = $bgMedia ? 'text-white/80 hover:text-white' : 'theme-muted-text hover:opacity-80';
+                $pageSectionClass = 'relative flex min-h-screen min-h-dvh w-full snap-start flex-col justify-between px-6 py-12';
             @endphp
 
             @if ($sKey === 'cover')
                 <!-- 1. COVER (Fullscreen sebelum dibuka; Hero kanan saat dibuka di desktop) -->
                 <section
                     id="section-cover"
-                    class="relative flex min-h-screen flex-col items-center justify-between px-6 py-12 text-center text-white overflow-hidden"
+                    class="relative flex min-h-screen min-h-dvh w-full snap-start flex-col items-center justify-between px-6 py-12 text-center text-white overflow-hidden"
                     style="{{ $coverMedia
                         ? "background-image: linear-gradient(var(--color-overlay), var(--color-overlay)), url('".e($coverMedia->url())."'); background-size: cover; background-position: center;"
                         : ($bgStyle ?: 'background: linear-gradient(var(--color-overlay), var(--color-overlay)), linear-gradient(155deg, var(--color-primary), var(--color-accent));') }}"
@@ -232,106 +235,117 @@
                             </button>
                         </div>
 
-                        <div x-cloak x-show="opened" class="pb-4 text-center">
-                            <a href="#section-quote" class="inline-flex flex-col items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.28em] text-white/80 hover:text-white">
-                                <span>Scroll</span>
-                                <span aria-hidden="true">&darr;</span>
-                            </a>
-                        </div>
+                        @if ($nextSectionKey)
+                            <div x-cloak x-show="opened" class="pb-4 text-center">
+                                <a href="#section-{{ $nextSectionKey }}" class="inline-flex flex-col items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.28em] text-white/80 hover:text-white">
+                                    <span>Scroll</span>
+                                    <span aria-hidden="true">&darr;</span>
+                                </a>
+                            </div>
+                        @endif
                     </div>
                 </section>
 
             @elseif ($sKey === 'quote')
                 <!-- 2. KUTIPAN, MONOGRAM & HASHTAG -->
-                <section id="section-quote" class="px-6 py-14 text-center" style="{{ $bgStyle }}">
-                    <div class="theme-surface p-6 shadow-sm" style="border: 1px solid color-mix(in srgb, var(--color-accent) 25%, transparent);">
+                <section id="section-quote" class="{{ $pageSectionClass }} text-center" style="{{ $bgStyle }}">
+                    <div aria-hidden="true"></div>
+                    <div class="theme-surface my-auto p-7 shadow-sm" style="border: 1px solid color-mix(in srgb, var(--color-accent) 25%, transparent);">
                         @if ($content['monogram'])
-                            <p class="font-heading text-2xl font-bold theme-primary-text">{{ $content['monogram'] }}</p>
+                            <p class="font-heading text-3xl font-bold theme-primary-text">{{ $content['monogram'] }}</p>
                         @endif
                         @if ($content['quote'])
-                            <blockquote class="mt-4 text-sm italic leading-relaxed theme-muted-text">
+                            <blockquote class="mt-5 text-sm italic leading-relaxed theme-muted-text">
                                 &ldquo;{{ $content['quote'] }}&rdquo;
                             </blockquote>
                         @endif
                         @if ($content['quote_source'])
-                            <p class="mt-2 text-xs font-semibold theme-primary-text">{{ $content['quote_source'] }}</p>
+                            <p class="mt-3 text-xs font-semibold theme-primary-text">{{ $content['quote_source'] }}</p>
                         @endif
                         @if ($content['hashtag'])
-                            <p class="mt-4 inline-block rounded-full px-3.5 py-1 text-xs font-semibold" style="background-color: color-mix(in srgb, var(--color-accent) 18%, transparent); color: var(--color-primary);">
+                            <p class="mt-5 inline-block rounded-full px-3.5 py-1 text-xs font-semibold" style="background-color: color-mix(in srgb, var(--color-accent) 18%, transparent); color: var(--color-primary);">
                                 {{ $content['hashtag'] }}
                             </p>
                         @endif
                     </div>
+                    @include('invitations.partials.next-section-cue', ['nextSectionKey' => $nextSectionKey, 'nextArrowClass' => $nextArrowClass])
                 </section>
 
             @elseif ($sKey === 'groom')
                 <!-- 3. MEMPELAI PRIA -->
-                <section id="section-groom" class="px-6 py-10 text-center" style="{{ $bgStyle }}">
-                    <div class="theme-surface p-6 shadow-sm">
-                        <p class="text-[11px] font-semibold uppercase tracking-[0.22em] theme-muted-text">Mempelai Pria</p>
+                <section id="section-groom" class="{{ $pageSectionClass }} text-center" style="{{ $bgStyle }}">
+                    <div aria-hidden="true"></div>
+                    <div class="theme-surface my-auto p-7 shadow-sm">
+                        <p class="text-[11px] font-semibold uppercase tracking-[0.24em] theme-muted-text">Mempelai Pria</p>
                         @if ($groomMedia)
                             <img
                                 src="{{ $groomMedia->thumbnailUrl() }}"
                                 srcset="{{ $groomMedia->thumbnailUrl() }} 768w, {{ $groomMedia->url() }} 1600w"
-                                sizes="(max-width: 460px) 220px, 260px"
+                                sizes="(max-width: 460px) 240px, 280px"
                                 alt="{{ $content['groom_full_name'] }}"
                                 loading="lazy"
-                                class="mx-auto mt-4 h-44 w-44 rounded-full object-cover shadow-md ring-4 ring-white/60"
+                                class="mx-auto mt-5 h-64 w-52 sm:h-72 sm:w-56 rounded-t-full rounded-b-2xl object-cover shadow-lg ring-4 ring-white/70"
                             />
                         @endif
-                        <h2 class="mt-4 font-heading text-2xl font-bold theme-primary-text">{{ $content['groom_full_name'] ?: $event->groom_name }}</h2>
+                        <h2 class="mt-5 font-heading text-2xl sm:text-3xl font-bold theme-primary-text">{{ $content['groom_full_name'] ?: $event->groom_name }}</h2>
                         @if ($content['groom_parents'])
-                            <p class="mt-2 text-xs leading-relaxed theme-muted-text">{{ $content['groom_parents'] }}</p>
+                            <p class="mt-2.5 text-xs leading-relaxed theme-muted-text">{{ $content['groom_parents'] }}</p>
                         @endif
                         @if ($content['groom_instagram'])
                             <a
                                 href="https://instagram.com/{{ $content['groom_instagram'] }}"
                                 target="_blank"
                                 rel="noopener"
-                                class="mt-3 inline-block text-xs font-semibold underline theme-primary-text"
+                                class="mt-4 inline-flex items-center rounded-full border px-4 py-1.5 text-xs font-semibold theme-primary-text"
+                                style="border-color: color-mix(in srgb, var(--color-primary) 35%, transparent);"
                             >
                                 {{ '@' . $content['groom_instagram'] }}
                             </a>
                         @endif
                     </div>
+                    @include('invitations.partials.next-section-cue', ['nextSectionKey' => $nextSectionKey, 'nextArrowClass' => $nextArrowClass])
                 </section>
 
             @elseif ($sKey === 'bride')
                 <!-- 4. MEMPELAI WANITA -->
-                <section id="section-bride" class="px-6 py-10 text-center" style="{{ $bgStyle }}">
-                    <div class="theme-surface p-6 shadow-sm">
-                        <p class="text-[11px] font-semibold uppercase tracking-[0.22em] theme-muted-text">Mempelai Wanita</p>
+                <section id="section-bride" class="{{ $pageSectionClass }} text-center" style="{{ $bgStyle }}">
+                    <div aria-hidden="true"></div>
+                    <div class="theme-surface my-auto p-7 shadow-sm">
+                        <p class="text-[11px] font-semibold uppercase tracking-[0.24em] theme-muted-text">Mempelai Wanita</p>
                         @if ($brideMedia)
                             <img
                                 src="{{ $brideMedia->thumbnailUrl() }}"
                                 srcset="{{ $brideMedia->thumbnailUrl() }} 768w, {{ $brideMedia->url() }} 1600w"
-                                sizes="(max-width: 460px) 220px, 260px"
+                                sizes="(max-width: 460px) 240px, 280px"
                                 alt="{{ $content['bride_full_name'] }}"
                                 loading="lazy"
-                                class="mx-auto mt-4 h-44 w-44 rounded-full object-cover shadow-md ring-4 ring-white/60"
+                                class="mx-auto mt-5 h-64 w-52 sm:h-72 sm:w-56 rounded-t-full rounded-b-2xl object-cover shadow-lg ring-4 ring-white/70"
                             />
                         @endif
-                        <h2 class="mt-4 font-heading text-2xl font-bold theme-primary-text">{{ $content['bride_full_name'] ?: $event->bride_name }}</h2>
+                        <h2 class="mt-5 font-heading text-2xl sm:text-3xl font-bold theme-primary-text">{{ $content['bride_full_name'] ?: $event->bride_name }}</h2>
                         @if ($content['bride_parents'])
-                            <p class="mt-2 text-xs leading-relaxed theme-muted-text">{{ $content['bride_parents'] }}</p>
+                            <p class="mt-2.5 text-xs leading-relaxed theme-muted-text">{{ $content['bride_parents'] }}</p>
                         @endif
                         @if ($content['bride_instagram'])
                             <a
                                 href="https://instagram.com/{{ $content['bride_instagram'] }}"
                                 target="_blank"
                                 rel="noopener"
-                                class="mt-3 inline-block text-xs font-semibold underline theme-primary-text"
+                                class="mt-4 inline-flex items-center rounded-full border px-4 py-1.5 text-xs font-semibold theme-primary-text"
+                                style="border-color: color-mix(in srgb, var(--color-primary) 35%, transparent);"
                             >
                                 {{ '@' . $content['bride_instagram'] }}
                             </a>
                         @endif
                     </div>
+                    @include('invitations.partials.next-section-cue', ['nextSectionKey' => $nextSectionKey, 'nextArrowClass' => $nextArrowClass])
                 </section>
 
             @elseif ($sKey === 'countdown')
                 <!-- 5. COUNTDOWN & SIMPAN TANGGAL -->
-                <section id="section-countdown" class="px-6 py-12 text-center" style="{{ $bgStyle }}">
-                    <div class="theme-surface p-6 shadow-sm">
+                <section id="section-countdown" class="{{ $pageSectionClass }} text-center" style="{{ $bgStyle }}">
+                    <div aria-hidden="true"></div>
+                    <div class="theme-surface my-auto p-6 shadow-sm">
                         <p class="text-[11px] font-semibold uppercase tracking-[0.22em] theme-muted-text">Menghitung Hari</p>
                         <h2 class="mt-1 font-heading text-2xl font-bold theme-primary-text">Menuju Hari Bahagia</h2>
                         <p class="mt-1 text-xs theme-muted-text">Zona waktu Asia/Jakarta (WIB)</p>
@@ -373,55 +387,61 @@
                             </a>
                         </div>
                     </div>
+                    @include('invitations.partials.next-section-cue', ['nextSectionKey' => $nextSectionKey, 'nextArrowClass' => $nextArrowClass])
                 </section>
 
             @elseif ($sKey === 'events')
                 <!-- 6. RANGKAIAN SESI ACARA -->
-                <section id="section-events" class="px-6 py-10" style="{{ $bgStyle }}">
-                    <div class="mb-6 text-center">
-                        <p class="text-[11px] font-semibold uppercase tracking-[0.22em] theme-muted-text">Rangkaian Acara</p>
-                        <h2 class="mt-1 font-heading text-2xl font-bold theme-primary-text">Waktu &amp; Lokasi</h2>
-                    </div>
+                <section id="section-events" class="{{ $pageSectionClass }}" style="{{ $bgStyle }}">
+                    <div aria-hidden="true"></div>
+                    <div class="my-auto w-full">
+                        <div class="mb-6 text-center">
+                            <p class="text-[11px] font-semibold uppercase tracking-[0.22em] theme-muted-text">Rangkaian Acara</p>
+                            <h2 class="mt-1 font-heading text-2xl font-bold theme-primary-text">Waktu &amp; Lokasi</h2>
+                        </div>
 
-                    <div class="space-y-4">
-                        @foreach ($content['sessions'] as $session)
-                            <div class="theme-surface p-5 text-center shadow-sm">
-                                <h3 class="font-heading text-xl font-bold theme-primary-text">{{ $session['title'] ?? 'Acara' }}</h3>
-                                @if (! empty($session['date']))
-                                    <p class="mt-2 text-sm font-semibold">
-                                        {{ \Carbon\Carbon::parse($session['date'])->translatedFormat('l, d F Y') }}
-                                    </p>
-                                @endif
-                                @if (! empty($session['start_time']))
-                                    <p class="mt-1 text-xs theme-muted-text">
-                                        Pukul {{ $session['start_time'] }}@if(! empty($session['end_time'])) - {{ $session['end_time'] }}@endif WIB
-                                    </p>
-                                @endif
-                                @if (! empty($session['venue']))
-                                    <p class="mt-3 text-sm font-semibold">{{ $session['venue'] }}</p>
-                                @endif
-                                @if (! empty($session['address']))
-                                    <p class="mt-1 text-xs leading-relaxed theme-muted-text">{{ $session['address'] }}</p>
-                                @endif
-                                @if (! empty($session['maps_url']))
-                                    <a
-                                        href="{{ $session['maps_url'] }}"
-                                        target="_blank"
-                                        rel="noopener"
-                                        class="theme-primary-btn mt-4 inline-flex items-center rounded-full px-4 py-2 text-xs font-semibold"
-                                    >
-                                        Buka Google Maps
-                                    </a>
-                                @endif
-                            </div>
-                        @endforeach
+                        <div class="space-y-4">
+                            @foreach ($content['sessions'] as $session)
+                                <div class="theme-surface p-5 text-center shadow-sm">
+                                    <h3 class="font-heading text-xl font-bold theme-primary-text">{{ $session['title'] ?? 'Acara' }}</h3>
+                                    @if (! empty($session['date']))
+                                        <p class="mt-2 text-sm font-semibold">
+                                            {{ \Carbon\Carbon::parse($session['date'])->translatedFormat('l, d F Y') }}
+                                        </p>
+                                    @endif
+                                    @if (! empty($session['start_time']))
+                                        <p class="mt-1 text-xs theme-muted-text">
+                                            Pukul {{ $session['start_time'] }}@if(! empty($session['end_time'])) - {{ $session['end_time'] }}@endif WIB
+                                        </p>
+                                    @endif
+                                    @if (! empty($session['venue']))
+                                        <p class="mt-3 text-sm font-semibold">{{ $session['venue'] }}</p>
+                                    @endif
+                                    @if (! empty($session['address']))
+                                        <p class="mt-1 text-xs leading-relaxed theme-muted-text">{{ $session['address'] }}</p>
+                                    @endif
+                                    @if (! empty($session['maps_url']))
+                                        <a
+                                            href="{{ $session['maps_url'] }}"
+                                            target="_blank"
+                                            rel="noopener"
+                                            class="theme-primary-btn mt-4 inline-flex items-center rounded-full px-4 py-2 text-xs font-semibold"
+                                        >
+                                            Buka Google Maps
+                                        </a>
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
                     </div>
+                    @include('invitations.partials.next-section-cue', ['nextSectionKey' => $nextSectionKey, 'nextArrowClass' => $nextArrowClass])
                 </section>
 
             @elseif ($sKey === 'rsvp')
                 <!-- 7. FORM RSVP & UCAPAN -->
-                <section id="section-rsvp" class="px-6 py-10" style="{{ $bgStyle }}">
-                    <div class="theme-surface p-6 shadow-sm">
+                <section id="section-rsvp" class="{{ $pageSectionClass }}" style="{{ $bgStyle }}">
+                    <div aria-hidden="true"></div>
+                    <div class="theme-surface my-auto p-6 shadow-sm">
                         <div class="text-center">
                             <p class="text-[11px] font-semibold uppercase tracking-[0.22em] theme-muted-text">Konfirmasi Kehadiran</p>
                             <h2 class="mt-1 font-heading text-2xl font-bold theme-primary-text">RSVP &amp; Ucapan</h2>
@@ -579,142 +599,162 @@
                             </form>
                         @endif
                     </div>
+                    @include('invitations.partials.next-section-cue', ['nextSectionKey' => $nextSectionKey, 'nextArrowClass' => $nextArrowClass])
                 </section>
 
             @elseif ($sKey === 'wishes')
                 <!-- 8. DAFTAR UCAPAN & DOA (Paginasi + Waktu Relatif) -->
-                <section id="section-wishes" class="px-6 py-10" style="{{ $bgStyle }}">
-                    <div class="mb-5 text-center">
-                        <p class="text-[11px] font-semibold uppercase tracking-[0.22em] theme-muted-text">Doa &amp; Harapan</p>
-                        <h2 class="mt-1 font-heading text-2xl font-bold theme-primary-text">Ucapan Tamu</h2>
-                    </div>
-
-                    @if ($wishes->isEmpty())
-                        <div class="theme-surface p-6 text-center text-xs theme-muted-text shadow-sm">
-                            Belum ada ucapan yang tercatat.
-                        </div>
-                    @else
-                        <div class="space-y-3">
-                            @foreach ($wishes as $wish)
-                                <div class="theme-surface p-4 shadow-xs">
-                                    <div class="flex items-center justify-between gap-2">
-                                        <span class="text-sm font-bold theme-primary-text">{{ $wish->sender_name }}</span>
-                                        <span class="text-[11px] theme-muted-text">{{ $wish->created_at?->diffForHumans() }}</span>
-                                    </div>
-                                    <p class="mt-1.5 text-xs leading-relaxed">{{ $wish->message }}</p>
-                                </div>
-                            @endforeach
+                <section id="section-wishes" class="{{ $pageSectionClass }}" style="{{ $bgStyle }}">
+                    <div aria-hidden="true"></div>
+                    <div class="my-auto w-full">
+                        <div class="mb-5 text-center">
+                            <p class="text-[11px] font-semibold uppercase tracking-[0.22em] theme-muted-text">Doa &amp; Harapan</p>
+                            <h2 class="mt-1 font-heading text-2xl font-bold theme-primary-text">Ucapan Tamu</h2>
                         </div>
 
-                        @if ($wishes->hasPages())
-                            <div class="mt-4">
-                                {{ $wishes->fragment('section-wishes')->links() }}
+                        @if ($wishes->isEmpty())
+                            <div class="theme-surface p-6 text-center text-xs theme-muted-text shadow-sm">
+                                Belum ada ucapan yang tercatat.
                             </div>
+                        @else
+                            <div class="space-y-3">
+                                @foreach ($wishes as $wish)
+                                    <div class="theme-surface p-4 shadow-xs">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="text-sm font-bold theme-primary-text">{{ $wish->sender_name }}</span>
+                                            <span class="text-[11px] theme-muted-text">{{ $wish->created_at?->diffForHumans() }}</span>
+                                        </div>
+                                        <p class="mt-1.5 text-xs leading-relaxed">{{ $wish->message }}</p>
+                                    </div>
+                                @endforeach
+                            </div>
+
+                            @if ($wishes->hasPages())
+                                <div class="mt-4">
+                                    {{ $wishes->fragment('section-wishes')->links() }}
+                                </div>
+                            @endif
                         @endif
-                    @endif
+                    </div>
+                    @include('invitations.partials.next-section-cue', ['nextSectionKey' => $nextSectionKey, 'nextArrowClass' => $nextArrowClass])
                 </section>
 
             @elseif ($sKey === 'gallery')
                 <!-- 9. GALERI GESER HORIZONTAL + LIGHTBOX + CERITA CINTA -->
-                <section id="section-gallery" class="px-6 py-10" style="{{ $bgStyle }}">
-                    @if (count($content['stories']) > 0)
-                        <div class="mb-8">
-                            <div class="mb-4 text-center">
-                                <p class="text-[11px] font-semibold uppercase tracking-[0.22em] theme-muted-text">Perjalanan Kami</p>
-                                <h2 class="mt-1 font-heading text-2xl font-bold theme-primary-text">Kisah Cinta</h2>
-                            </div>
-                            <div class="space-y-3">
-                                @foreach ($content['stories'] as $story)
-                                    <div class="theme-surface p-4 shadow-xs">
-                                        <div class="flex items-center justify-between gap-2">
-                                            <h3 class="font-heading text-base font-bold theme-primary-text">{{ $story['title'] ?? '' }}</h3>
-                                            @if (! empty($story['date']))
-                                                <span class="text-[11px] font-medium theme-muted-text">{{ $story['date'] }}</span>
+                <section id="section-gallery" class="{{ $pageSectionClass }}" style="{{ $bgStyle }}">
+                    <div aria-hidden="true"></div>
+                    <div class="my-auto w-full">
+                        @if (count($content['stories']) > 0)
+                            <div class="mb-8">
+                                <div class="mb-4 text-center">
+                                    <p class="text-[11px] font-semibold uppercase tracking-[0.22em] theme-muted-text">Perjalanan Kami</p>
+                                    <h2 class="mt-1 font-heading text-2xl font-bold theme-primary-text">Kisah Cinta</h2>
+                                </div>
+                                <div class="space-y-3">
+                                    @foreach ($content['stories'] as $story)
+                                        <div class="theme-surface p-4 shadow-xs">
+                                            <div class="flex items-center justify-between gap-2">
+                                                <h3 class="font-heading text-base font-bold theme-primary-text">{{ $story['title'] ?? '' }}</h3>
+                                                @if (! empty($story['date']))
+                                                    <span class="text-[11px] font-medium theme-muted-text">{{ $story['date'] }}</span>
+                                                @endif
+                                            </div>
+                                            @if (! empty($story['description']))
+                                                <p class="mt-1.5 text-xs leading-relaxed theme-muted-text">{{ $story['description'] }}</p>
                                             @endif
                                         </div>
-                                        @if (! empty($story['description']))
-                                            <p class="mt-1.5 text-xs leading-relaxed theme-muted-text">{{ $story['description'] }}</p>
-                                        @endif
-                                    </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
+
+                        @if ($galleryMedia->isNotEmpty())
+                            <div class="mb-4 text-center">
+                                <p class="text-[11px] font-semibold uppercase tracking-[0.22em] theme-muted-text">Momen Berharga</p>
+                                <h2 class="mt-1 font-heading text-2xl font-bold theme-primary-text">Galeri Foto</h2>
+                            </div>
+
+                            <div class="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2">
+                                @foreach ($galleryMedia as $idx => $photo)
+                                    <button
+                                        type="button"
+                                        @click="openLightbox({{ $idx }})"
+                                        class="w-64 shrink-0 snap-center overflow-hidden rounded-2xl shadow-sm focus:outline-none"
+                                    >
+                                        <img
+                                            src="{{ $photo->thumbnailUrl() }}"
+                                            srcset="{{ $photo->thumbnailUrl() }} 768w, {{ $photo->url() }} 1600w"
+                                            sizes="256px"
+                                            alt="{{ $photo->caption ?? $photo->title ?? 'Foto Galeri' }}"
+                                            loading="lazy"
+                                            class="h-44 w-full object-cover"
+                                        />
+                                    </button>
                                 @endforeach
                             </div>
-                        </div>
-                    @endif
-
-                    @if ($galleryMedia->isNotEmpty())
-                        <div class="mb-4 text-center">
-                            <p class="text-[11px] font-semibold uppercase tracking-[0.22em] theme-muted-text">Momen Berharga</p>
-                            <h2 class="mt-1 font-heading text-2xl font-bold theme-primary-text">Galeri Foto</h2>
-                        </div>
-
-                        <div class="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2">
-                            @foreach ($galleryMedia as $idx => $photo)
-                                <button
-                                    type="button"
-                                    @click="openLightbox({{ $idx }})"
-                                    class="w-64 shrink-0 snap-center overflow-hidden rounded-2xl shadow-sm focus:outline-none"
-                                >
-                                    <img
-                                        src="{{ $photo->thumbnailUrl() }}"
-                                        srcset="{{ $photo->thumbnailUrl() }} 768w, {{ $photo->url() }} 1600w"
-                                        sizes="256px"
-                                        alt="{{ $photo->caption ?? $photo->title ?? 'Foto Galeri' }}"
-                                        loading="lazy"
-                                        class="h-44 w-full object-cover"
-                                    />
-                                </button>
-                            @endforeach
-                        </div>
-                    @endif
+                        @endif
+                    </div>
+                    @include('invitations.partials.next-section-cue', ['nextSectionKey' => $nextSectionKey, 'nextArrowClass' => $nextArrowClass])
                 </section>
 
             @elseif ($sKey === 'gift')
                 <!-- 10. HADIAH: KARTU REKENING + OPSIONAL QRIS -->
-                <section id="section-gift" class="px-6 py-10 text-center" style="{{ $bgStyle }}">
-                    <div class="mb-5">
-                        <p class="text-[11px] font-semibold uppercase tracking-[0.22em] theme-muted-text">Tanda Kasih</p>
-                        <h2 class="mt-1 font-heading text-2xl font-bold theme-primary-text">Hadiah Digital</h2>
-                    </div>
+                <section id="section-gift" class="{{ $pageSectionClass }} text-center" style="{{ $bgStyle }}">
+                    <div aria-hidden="true"></div>
+                    <div class="my-auto w-full">
+                        <div class="mb-5">
+                            <p class="text-[11px] font-semibold uppercase tracking-[0.22em] theme-muted-text">Tanda Kasih</p>
+                            <h2 class="mt-1 font-heading text-2xl font-bold theme-primary-text">Hadiah Digital</h2>
+                        </div>
 
-                    <div class="space-y-3">
-                        @foreach ($content['bank_accounts'] as $acc)
-                            <div class="theme-surface p-5 shadow-sm">
-                                <p class="text-xs font-bold uppercase tracking-wider theme-muted-text">{{ $acc['bank'] ?? 'Bank' }}</p>
-                                <p class="mt-1 font-mono text-lg font-bold tracking-wider">{{ $acc['account_number'] ?? '' }}</p>
-                                <p class="mt-0.5 text-xs theme-muted-text">a.n. {{ $acc['account_name'] ?? '' }}</p>
-                                <button
-                                    type="button"
-                                    @click="copyBank(@js($acc['account_number'] ?? ''), @js($acc['bank'] ?? 'Rekening'))"
-                                    class="theme-primary-btn mt-3 inline-flex items-center rounded-full px-4 py-1.5 text-xs font-semibold"
-                                >
-                                    Salin Nomor Rekening
-                                </button>
-                            </div>
-                        @endforeach
+                        <div class="space-y-3">
+                            @foreach ($content['bank_accounts'] as $acc)
+                                <div class="theme-surface p-5 shadow-sm">
+                                    <p class="text-xs font-bold uppercase tracking-wider theme-muted-text">{{ $acc['bank'] ?? 'Bank' }}</p>
+                                    <p class="mt-1 font-mono text-lg font-bold tracking-wider">{{ $acc['account_number'] ?? '' }}</p>
+                                    <p class="mt-0.5 text-xs theme-muted-text">a.n. {{ $acc['account_name'] ?? '' }}</p>
+                                    <button
+                                        type="button"
+                                        @click="copyBank(@js($acc['account_number'] ?? ''), @js($acc['bank'] ?? 'Rekening'))"
+                                        class="theme-primary-btn mt-3 inline-flex items-center rounded-full px-4 py-1.5 text-xs font-semibold"
+                                    >
+                                        Salin Nomor Rekening
+                                    </button>
+                                </div>
+                            @endforeach
 
-                        @if ($qrisMedia)
-                            <div class="theme-surface p-5 shadow-sm">
-                                <p class="text-xs font-bold uppercase tracking-wider theme-muted-text">QRIS</p>
-                                <img
-                                    src="{{ $qrisMedia->thumbnailUrl() }}"
-                                    alt="QRIS Hadiah"
-                                    loading="lazy"
-                                    class="mx-auto mt-3 h-48 w-48 rounded-xl object-contain"
-                                />
-                            </div>
-                        @endif
+                            @if ($qrisMedia)
+                                <div class="theme-surface p-5 shadow-sm">
+                                    <p class="text-xs font-bold uppercase tracking-wider theme-muted-text">QRIS</p>
+                                    <img
+                                        src="{{ $qrisMedia->thumbnailUrl() }}"
+                                        alt="QRIS Hadiah"
+                                        loading="lazy"
+                                        class="mx-auto mt-3 h-48 w-48 rounded-xl object-contain"
+                                    />
+                                </div>
+                            @endif
+                        </div>
                     </div>
+                    @include('invitations.partials.next-section-cue', ['nextSectionKey' => $nextSectionKey, 'nextArrowClass' => $nextArrowClass])
                 </section>
 
             @elseif ($sKey === 'closing')
                 <!-- 11. PENUTUP -->
-                <section id="section-closing" class="px-6 py-14 text-center" style="{{ $bgStyle }}">
-                    <div class="theme-surface p-6 shadow-sm">
+                <section id="section-closing" class="{{ $pageSectionClass }} text-center" style="{{ $bgStyle }}">
+                    <div aria-hidden="true"></div>
+                    <div class="theme-surface my-auto p-7 shadow-sm">
                         <p class="text-xs leading-relaxed theme-muted-text">{{ $content['closing_text'] }}</p>
-                        <h2 class="mt-5 font-heading text-2xl font-bold theme-primary-text">{{ $content['couple_title'] }}</h2>
+                        <h2 class="mt-5 font-heading text-2xl sm:text-3xl font-bold theme-primary-text">{{ $content['couple_title'] }}</h2>
                         <p class="mt-6 text-[11px] theme-muted-text">
                             Dikelola oleh {{ $event->organization?->name ?? 'EO' }}
                         </p>
+                    </div>
+                    <div class="pt-6 text-center">
+                        <a href="#section-{{ $sections[0]['key'] ?? 'cover' }}" class="inline-flex flex-col items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.24em] {{ $nextArrowClass }}">
+                            <span aria-hidden="true">&uarr;</span>
+                            <span>Kembali ke Atas</span>
+                        </a>
                     </div>
                 </section>
             @endif
@@ -802,7 +842,9 @@
                         return;
                     }
 
-                    const nextEl = document.getElementById('section-quote') || document.getElementById('section-events');
+                    const nextEl = document.getElementById('section-cover')?.nextElementSibling
+                        || document.getElementById('section-quote')
+                        || document.getElementById('section-events');
                     if (nextEl) {
                         setTimeout(() => nextEl.scrollIntoView({ behavior: 'smooth' }), 120);
                     }

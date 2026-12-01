@@ -62,7 +62,11 @@ test('public invitation resolves /i/{slug}?code=..., greets guest, and tracks fi
         ->assertSee('#8A1538')
         ->assertSee('Semoga langgeng selamanya!')
         ->assertSee('lg:fixed lg:inset-y-0 lg:left-0 lg:right-[460px]', false)
-        ->assertSee('lg:ml-auto lg:w-[460px]', false);
+        ->assertSee('lg:ml-auto lg:w-[460px]', false)
+        ->assertSee('snap-y snap-proximity', false)
+        ->assertSee('min-h-screen min-h-dvh w-full snap-start', false)
+        ->assertSee('href="#section-groom"', false)
+        ->assertSee('href="#section-bride"', false);
 
     $guest->refresh();
     expect($guest->open_count)->toBe(1)
