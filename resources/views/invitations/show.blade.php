@@ -64,35 +64,61 @@
             .'&dates='.$gcalStart.'/'.$gcalEnd
             .'&location='.urlencode(trim(($event->venue ?? '').' '.($event->venue_address ?? '')))
             .'&details='.urlencode($event->publicUrl());
+        $hasCoverSection = collect($sections)->contains('key', 'cover');
+        $leftShowcaseMedia = $coverMedia ?? $backgrounds->get('cover');
+        $rightHeroAlternateMedia = $backgrounds->get('cover') ?? $galleryMedia->first();
+        $leftShowcaseStyle = $leftShowcaseMedia
+            ? "background-image: linear-gradient(180deg, rgba(0,0,0,0.45) 0%, var(--color-overlay) 55%, rgba(0,0,0,0.58) 100%), url('".e($leftShowcaseMedia->url())."'); background-size: cover; background-position: center;"
+            : 'background: linear-gradient(var(--color-overlay), var(--color-overlay)), linear-gradient(155deg, var(--color-primary), var(--color-accent));';
     @endphp
 
     <div
         x-data="publicInvitation({
             eventId: {{ $event->id }},
-            initiallyOpened: {{ (session('rsvp_success') || $errors->any() || request()->has('wish_page')) ? 'true' : 'false' }},
+            initiallyOpened: {{ (! $hasCoverSection || session('rsvp_success') || $errors->any() || request()->has('wish_page')) ? 'true' : 'false' }},
             countdownTarget: @js($countdownTarget),
             tracks: @js($musicTracks),
             gallery: @js($galleryMedia->map(fn ($g) => ['url' => $g->url(), 'caption' => $g->caption ?? $g->title ?? ''])->values())
         })"
         x-init="init()"
-        :class="opened ? '' : 'h-screen overflow-hidden'"
-        class="relative mx-auto min-h-screen max-w-[460px] shadow-2xl"
+        :class="opened ? 'relative min-h-screen w-full' : 'relative h-screen w-full overflow-hidden'"
+        class="relative min-h-screen w-full"
     >
-        @if ($isAdminPreview)
-            <div class="sticky top-0 z-50 bg-amber-500 px-4 py-1.5 text-center text-xs font-semibold text-white">
-                Mode Pratinjau Admin (Tidak menambah open_count)
+        <!-- Desktop Split-Screen Left Fixed Panel (muncul setelah Buka Undangan di layar >= 1024px) -->
+        <aside
+            x-cloak
+            x-show="opened"
+            x-transition.opacity.duration.500ms
+            class="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:right-[460px] lg:z-20 lg:flex lg:flex-col lg:justify-between lg:p-10 xl:p-14 text-white overflow-hidden"
+            style="{{ $leftShowcaseStyle }}"
+        >
+            <div class="max-w-xl">
+                <p class="text-xs font-semibold uppercase tracking-[0.28em] text-white/85">
+                    Undangan Pernikahan
+                </p>
+                <h2 class="mt-2 font-heading text-5xl xl:text-6xl font-bold leading-tight text-white drop-shadow-sm">
+                    {{ $content['couple_title'] }}
+                </h2>
+                @if ($event->event_date)
+                    <p class="mt-3 text-sm tracking-wide text-white/85">
+                        {{ $event->event_date->translatedFormat('l, d F Y') }}
+                    </p>
+                @endif
             </div>
-        @endif
 
-        @if ($invalidCode)
-            <div class="bg-amber-100 px-4 py-2 text-center text-xs text-amber-900">
-                Kode undangan tidak dikenali. Menampilkan versi umum undangan.
+            <div class="pb-14 text-xs text-white/75 space-y-1">
+                @if ($content['hashtag'])
+                    <p class="font-semibold tracking-wider text-white/90">{{ $content['hashtag'] }}</p>
+                @endif
+                @if ($event->venue)
+                    <p>{{ $event->venue }}</p>
+                @endif
             </div>
-        @endif
+        </aside>
 
-        <!-- Floating Mini Music Player -->
+        <!-- Floating Mini Music Player (kanan bawah di HP, kiri bawah di desktop) -->
         <template x-if="opened && tracks.length > 0">
-            <div class="fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full border border-white/20 px-3 py-2 text-xs text-white shadow-xl backdrop-blur-md" style="background-color: var(--color-overlay);">
+            <div class="fixed bottom-4 right-4 lg:bottom-6 lg:left-6 lg:right-auto z-40 flex items-center gap-2 rounded-full border border-white/20 px-3 py-2 text-xs text-white shadow-xl backdrop-blur-md" style="background-color: var(--color-overlay);">
                 <button
                     type="button"
                     @click="toggleMusic()"
@@ -121,6 +147,25 @@
             </div>
         </template>
 
+        <!-- Kolom Konten Undangan (Fullscreen sebelum dibuka; kolom kanan 460px setelah dibuka di laptop) -->
+        <div
+            :class="opened
+                ? 'relative mx-auto min-h-screen w-full max-w-[460px] shadow-2xl lg:mx-0 lg:ml-auto lg:w-[460px] lg:max-w-none'
+                : 'relative min-h-screen w-full'"
+            style="background-color: var(--color-bg);"
+        >
+        @if ($isAdminPreview)
+            <div class="sticky top-0 z-50 bg-amber-500 px-4 py-1.5 text-center text-xs font-semibold text-white">
+                Mode Pratinjau Admin (Tidak menambah open_count)
+            </div>
+        @endif
+
+        @if ($invalidCode)
+            <div class="bg-amber-100 px-4 py-2 text-center text-xs text-amber-900">
+                Kode undangan tidak dikenali. Menampilkan versi umum undangan.
+            </div>
+        @endif
+
         @foreach ($sections as $section)
             @php
                 $sKey = $section['key'];
@@ -131,15 +176,24 @@
             @endphp
 
             @if ($sKey === 'cover')
-                <!-- 1. COVER -->
+                <!-- 1. COVER (Fullscreen sebelum dibuka; Hero kanan saat dibuka di desktop) -->
                 <section
                     id="section-cover"
-                    class="relative flex min-h-screen flex-col items-center justify-between px-6 py-12 text-center text-white"
+                    class="relative flex min-h-screen flex-col items-center justify-between px-6 py-12 text-center text-white overflow-hidden"
                     style="{{ $coverMedia
                         ? "background-image: linear-gradient(var(--color-overlay), var(--color-overlay)), url('".e($coverMedia->url())."'); background-size: cover; background-position: center;"
                         : ($bgStyle ?: 'background: linear-gradient(var(--color-overlay), var(--color-overlay)), linear-gradient(155deg, var(--color-primary), var(--color-accent));') }}"
                 >
-                    <div class="pt-6">
+                    @if ($rightHeroAlternateMedia)
+                        <div
+                            x-cloak
+                            x-show="opened"
+                            class="pointer-events-none absolute inset-0 hidden lg:block bg-cover bg-center"
+                            style="background-image: linear-gradient(var(--color-overlay), var(--color-overlay)), url('{{ e($rightHeroAlternateMedia->url()) }}');"
+                        ></div>
+                    @endif
+
+                    <div class="relative z-10 pt-6">
                         <p class="text-[11px] font-semibold uppercase tracking-[0.28em] opacity-85">Undangan Pernikahan</p>
                         @if ($content['monogram'])
                             <div class="mx-auto mt-4 flex h-14 w-14 items-center justify-center rounded-full border border-white/40 font-heading text-lg font-bold">
@@ -148,8 +202,11 @@
                         @endif
                     </div>
 
-                    <div class="my-8 space-y-3">
-                        <h1 class="font-heading text-4xl font-bold leading-tight tracking-wide sm:text-5xl">
+                    <div class="relative z-10 my-8 max-w-2xl space-y-3">
+                        <h1
+                            :class="opened ? 'font-heading text-4xl font-bold leading-tight tracking-wide sm:text-5xl' : 'font-heading text-4xl font-bold leading-tight tracking-wide sm:text-5xl lg:text-6xl'"
+                            class="font-heading text-4xl font-bold leading-tight tracking-wide sm:text-5xl"
+                        >
                             {{ $content['couple_title'] }}
                         </h1>
                         <p class="text-sm opacity-90">
@@ -157,21 +214,30 @@
                         </p>
                     </div>
 
-                    <div class="w-full max-w-xs space-y-4 rounded-2xl border border-white/25 bg-black/25 p-5 backdrop-blur-xs">
-                        <p class="text-xs uppercase tracking-widest opacity-80">Kepada Yth.</p>
-                        <p class="font-heading text-xl font-semibold">
-                            {{ $guest ? $guest->name : 'Bapak/Ibu/Saudara/i' }}
-                        </p>
-                        @if ($guest && $guest->category)
-                            <p class="text-[11px] opacity-80">{{ $guest->category }} &middot; Alokasi {{ $guest->pax_allocated }} orang</p>
-                        @endif
-                        <button
-                            type="button"
-                            @click="openInvitation()"
-                            class="theme-primary-btn inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold shadow-lg transition hover:opacity-95"
-                        >
-                            <span>Buka Undangan</span>
-                        </button>
+                    <div class="relative z-10 w-full max-w-xs">
+                        <div x-show="!opened" class="space-y-4 rounded-2xl border border-white/25 bg-black/25 p-5 backdrop-blur-xs">
+                            <p class="text-xs uppercase tracking-widest opacity-80">Kepada Yth.</p>
+                            <p class="font-heading text-xl font-semibold">
+                                {{ $guest ? $guest->name : 'Bapak/Ibu/Saudara/i' }}
+                            </p>
+                            @if ($guest && $guest->category)
+                                <p class="text-[11px] opacity-80">{{ $guest->category }} &middot; Alokasi {{ $guest->pax_allocated }} orang</p>
+                            @endif
+                            <button
+                                type="button"
+                                @click="openInvitation()"
+                                class="theme-primary-btn inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold shadow-lg transition hover:opacity-95"
+                            >
+                                <span>Buka Undangan</span>
+                            </button>
+                        </div>
+
+                        <div x-cloak x-show="opened" class="pb-4 text-center">
+                            <a href="#section-quote" class="inline-flex flex-col items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.28em] text-white/80 hover:text-white">
+                                <span>Scroll</span>
+                                <span aria-hidden="true">&darr;</span>
+                            </a>
+                        </div>
                     </div>
                 </section>
 
@@ -653,6 +719,7 @@
                 </section>
             @endif
         @endforeach
+        </div>
 
         <!-- Lightbox Modal -->
         <div
@@ -730,6 +797,11 @@
                             this.playCurrentTrack();
                         }
                     }
+                    if (window.innerWidth >= 1024) {
+                        window.scrollTo({ top: 0, behavior: 'instant' });
+                        return;
+                    }
+
                     const nextEl = document.getElementById('section-quote') || document.getElementById('section-events');
                     if (nextEl) {
                         setTimeout(() => nextEl.scrollIntoView({ behavior: 'smooth' }), 120);

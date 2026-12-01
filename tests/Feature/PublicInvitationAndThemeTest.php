@@ -60,7 +60,9 @@ test('public invitation resolves /i/{slug}?code=..., greets guest, and tracks fi
         ->assertSee('Kepada Yth.')
         ->assertSee('Pak Hendro')
         ->assertSee('#8A1538')
-        ->assertSee('Semoga langgeng selamanya!');
+        ->assertSee('Semoga langgeng selamanya!')
+        ->assertSee('lg:fixed lg:inset-y-0 lg:left-0 lg:right-[460px]', false)
+        ->assertSee('lg:ml-auto lg:w-[460px]', false);
 
     $guest->refresh();
     expect($guest->open_count)->toBe(1)
