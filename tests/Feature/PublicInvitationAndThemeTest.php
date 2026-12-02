@@ -67,8 +67,9 @@ test('public invitation resolves /i/{slug}?code=..., greets guest, and tracks fi
         ->assertSee('min-h-full min-h-dvh w-full snap-start snap-always', false)
         ->assertSee('data-page-section="true"', false)
         ->assertSee('this.handleWheel(e)', false)
-        ->assertSee('href="#section-groom"', false)
-        ->assertSee('href="#section-bride"', false);
+        ->assertSee('this.handleTouchEnd(e)', false)
+        ->assertDontSee('>Scroll<', false)
+        ->assertDontSee('>Lanjut<', false);
 
     $guest->refresh();
     expect($guest->open_count)->toBe(1)

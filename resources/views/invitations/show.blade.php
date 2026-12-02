@@ -151,7 +151,7 @@
         <div
             x-ref="pageScroller"
             :class="opened
-                ? 'relative mx-auto h-screen h-dvh w-full max-w-[460px] overflow-y-auto snap-y snap-mandatory scroll-smooth shadow-2xl lg:mx-0 lg:ml-auto lg:w-[460px] lg:max-w-none'
+                ? 'relative mx-auto h-screen h-dvh w-full max-w-[460px] overflow-y-auto overscroll-y-contain snap-y snap-mandatory scroll-smooth shadow-2xl lg:mx-0 lg:ml-auto lg:w-[460px] lg:max-w-none'
                 : 'relative h-screen h-dvh w-full overflow-hidden'"
             style="background-color: var(--color-bg);"
         >
@@ -170,13 +170,11 @@
         @foreach ($sections as $sectionIdx => $section)
             @php
                 $sKey = $section['key'];
-                $nextSectionKey = $sections[$sectionIdx + 1]['key'] ?? null;
                 $bgMedia = $backgrounds->get($sKey);
                 $bgStyle = $bgMedia
                     ? "background-image: linear-gradient(var(--color-overlay), var(--color-overlay)), url('".e($bgMedia->url())."'); background-size: cover; background-position: center;"
                     : '';
-                $nextArrowClass = $bgMedia ? 'text-white/80 hover:text-white' : 'theme-muted-text hover:opacity-80';
-                $pageSectionClass = 'relative flex min-h-full min-h-dvh w-full snap-start snap-always flex-col justify-between px-6 py-12';
+                $pageSectionClass = 'relative flex min-h-full min-h-dvh w-full snap-start snap-always flex-col justify-center px-6 py-12';
             @endphp
 
             @if ($sKey === 'cover')
@@ -236,26 +234,12 @@
                                 <span>Buka Undangan</span>
                             </button>
                         </div>
-
-                        @if ($nextSectionKey)
-                            <div x-cloak x-show="opened" class="pb-4 text-center">
-                                <a
-                                    href="#section-{{ $nextSectionKey }}"
-                                    @click.prevent="scrollToSectionById('section-{{ $nextSectionKey }}')"
-                                    class="inline-flex flex-col items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.28em] text-white/80 hover:text-white"
-                                >
-                                    <span>Scroll</span>
-                                    <span aria-hidden="true">&darr;</span>
-                                </a>
-                            </div>
-                        @endif
                     </div>
                 </section>
 
             @elseif ($sKey === 'quote')
                 <!-- 2. KUTIPAN, MONOGRAM & HASHTAG -->
                 <section id="section-quote" data-page-section="true" class="{{ $pageSectionClass }} text-center" style="{{ $bgStyle }}">
-                    <div aria-hidden="true"></div>
                     <div class="theme-surface my-auto p-7 shadow-sm" style="border: 1px solid color-mix(in srgb, var(--color-accent) 25%, transparent);">
                         @if ($content['monogram'])
                             <p class="font-heading text-3xl font-bold theme-primary-text">{{ $content['monogram'] }}</p>
@@ -274,13 +258,11 @@
                             </p>
                         @endif
                     </div>
-                    @include('invitations.partials.next-section-cue', ['nextSectionKey' => $nextSectionKey, 'nextArrowClass' => $nextArrowClass])
                 </section>
 
             @elseif ($sKey === 'groom')
                 <!-- 3. MEMPELAI PRIA -->
                 <section id="section-groom" data-page-section="true" class="{{ $pageSectionClass }} text-center" style="{{ $bgStyle }}">
-                    <div aria-hidden="true"></div>
                     <div class="theme-surface my-auto p-7 shadow-sm">
                         <p class="text-[11px] font-semibold uppercase tracking-[0.24em] theme-muted-text">Mempelai Pria</p>
                         @if ($groomMedia)
@@ -309,13 +291,11 @@
                             </a>
                         @endif
                     </div>
-                    @include('invitations.partials.next-section-cue', ['nextSectionKey' => $nextSectionKey, 'nextArrowClass' => $nextArrowClass])
                 </section>
 
             @elseif ($sKey === 'bride')
                 <!-- 4. MEMPELAI WANITA -->
                 <section id="section-bride" data-page-section="true" class="{{ $pageSectionClass }} text-center" style="{{ $bgStyle }}">
-                    <div aria-hidden="true"></div>
                     <div class="theme-surface my-auto p-7 shadow-sm">
                         <p class="text-[11px] font-semibold uppercase tracking-[0.24em] theme-muted-text">Mempelai Wanita</p>
                         @if ($brideMedia)
@@ -344,13 +324,11 @@
                             </a>
                         @endif
                     </div>
-                    @include('invitations.partials.next-section-cue', ['nextSectionKey' => $nextSectionKey, 'nextArrowClass' => $nextArrowClass])
                 </section>
 
             @elseif ($sKey === 'countdown')
                 <!-- 5. COUNTDOWN & SIMPAN TANGGAL -->
                 <section id="section-countdown" data-page-section="true" class="{{ $pageSectionClass }} text-center" style="{{ $bgStyle }}">
-                    <div aria-hidden="true"></div>
                     <div class="theme-surface my-auto p-6 shadow-sm">
                         <p class="text-[11px] font-semibold uppercase tracking-[0.22em] theme-muted-text">Menghitung Hari</p>
                         <h2 class="mt-1 font-heading text-2xl font-bold theme-primary-text">Menuju Hari Bahagia</h2>
@@ -393,13 +371,11 @@
                             </a>
                         </div>
                     </div>
-                    @include('invitations.partials.next-section-cue', ['nextSectionKey' => $nextSectionKey, 'nextArrowClass' => $nextArrowClass])
                 </section>
 
             @elseif ($sKey === 'events')
                 <!-- 6. RANGKAIAN SESI ACARA -->
                 <section id="section-events" data-page-section="true" class="{{ $pageSectionClass }}" style="{{ $bgStyle }}">
-                    <div aria-hidden="true"></div>
                     <div class="my-auto w-full">
                         <div class="mb-6 text-center">
                             <p class="text-[11px] font-semibold uppercase tracking-[0.22em] theme-muted-text">Rangkaian Acara</p>
@@ -440,13 +416,11 @@
                             @endforeach
                         </div>
                     </div>
-                    @include('invitations.partials.next-section-cue', ['nextSectionKey' => $nextSectionKey, 'nextArrowClass' => $nextArrowClass])
                 </section>
 
             @elseif ($sKey === 'rsvp')
                 <!-- 7. FORM RSVP & UCAPAN -->
                 <section id="section-rsvp" data-page-section="true" class="{{ $pageSectionClass }}" style="{{ $bgStyle }}">
-                    <div aria-hidden="true"></div>
                     <div class="theme-surface my-auto p-6 shadow-sm">
                         <div class="text-center">
                             <p class="text-[11px] font-semibold uppercase tracking-[0.22em] theme-muted-text">Konfirmasi Kehadiran</p>
@@ -605,13 +579,11 @@
                             </form>
                         @endif
                     </div>
-                    @include('invitations.partials.next-section-cue', ['nextSectionKey' => $nextSectionKey, 'nextArrowClass' => $nextArrowClass])
                 </section>
 
             @elseif ($sKey === 'wishes')
                 <!-- 8. DAFTAR UCAPAN & DOA (Paginasi + Waktu Relatif) -->
                 <section id="section-wishes" data-page-section="true" class="{{ $pageSectionClass }}" style="{{ $bgStyle }}">
-                    <div aria-hidden="true"></div>
                     <div class="my-auto w-full">
                         <div class="mb-5 text-center">
                             <p class="text-[11px] font-semibold uppercase tracking-[0.22em] theme-muted-text">Doa &amp; Harapan</p>
@@ -642,13 +614,11 @@
                             @endif
                         @endif
                     </div>
-                    @include('invitations.partials.next-section-cue', ['nextSectionKey' => $nextSectionKey, 'nextArrowClass' => $nextArrowClass])
                 </section>
 
             @elseif ($sKey === 'gallery')
                 <!-- 9. GALERI GESER HORIZONTAL + LIGHTBOX + CERITA CINTA -->
                 <section id="section-gallery" data-page-section="true" class="{{ $pageSectionClass }}" style="{{ $bgStyle }}">
-                    <div aria-hidden="true"></div>
                     <div class="my-auto w-full">
                         @if (count($content['stories']) > 0)
                             <div class="mb-8">
@@ -700,13 +670,11 @@
                             </div>
                         @endif
                     </div>
-                    @include('invitations.partials.next-section-cue', ['nextSectionKey' => $nextSectionKey, 'nextArrowClass' => $nextArrowClass])
                 </section>
 
             @elseif ($sKey === 'gift')
                 <!-- 10. HADIAH: KARTU REKENING + OPSIONAL QRIS -->
                 <section id="section-gift" data-page-section="true" class="{{ $pageSectionClass }} text-center" style="{{ $bgStyle }}">
-                    <div aria-hidden="true"></div>
                     <div class="my-auto w-full">
                         <div class="mb-5">
                             <p class="text-[11px] font-semibold uppercase tracking-[0.22em] theme-muted-text">Tanda Kasih</p>
@@ -742,29 +710,17 @@
                             @endif
                         </div>
                     </div>
-                    @include('invitations.partials.next-section-cue', ['nextSectionKey' => $nextSectionKey, 'nextArrowClass' => $nextArrowClass])
                 </section>
 
             @elseif ($sKey === 'closing')
                 <!-- 11. PENUTUP -->
                 <section id="section-closing" data-page-section="true" class="{{ $pageSectionClass }} text-center" style="{{ $bgStyle }}">
-                    <div aria-hidden="true"></div>
                     <div class="theme-surface my-auto p-7 shadow-sm">
                         <p class="text-xs leading-relaxed theme-muted-text">{{ $content['closing_text'] }}</p>
                         <h2 class="mt-5 font-heading text-2xl sm:text-3xl font-bold theme-primary-text">{{ $content['couple_title'] }}</h2>
                         <p class="mt-6 text-[11px] theme-muted-text">
                             Dikelola oleh {{ $event->organization?->name ?? 'EO' }}
                         </p>
-                    </div>
-                    <div class="pt-6 text-center">
-                        <a
-                            href="#section-{{ $sections[0]['key'] ?? 'cover' }}"
-                            @click.prevent="scrollToSectionById('section-{{ $sections[0]['key'] ?? 'cover' }}')"
-                            class="inline-flex flex-col items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.24em] {{ $nextArrowClass }}"
-                        >
-                            <span aria-hidden="true">&uarr;</span>
-                            <span>Kembali ke Atas</span>
-                        </a>
                     </div>
                 </section>
             @endif
@@ -817,11 +773,20 @@
                 gestureCooling: false,
                 gestureResetTimer: null,
                 snapRestoreTimer: null,
+                touchStartY: null,
+                touchStartX: null,
+                touchNextTarget: null,
+                touchPrevTarget: null,
+                touchLockUntil: 0,
 
                 init() {
                     this.restoreMusicPreference();
                     this.startCountdown();
                     window.addEventListener('wheel', (e) => this.handleWheel(e), { passive: false });
+                    if (this.$refs.pageScroller) {
+                        this.$refs.pageScroller.addEventListener('touchstart', (e) => this.handleTouchStart(e), { passive: true });
+                        this.$refs.pageScroller.addEventListener('touchend', (e) => this.handleTouchEnd(e), { passive: true });
+                    }
                     if (this.opened && window.location.hash) {
                         const target = document.querySelector(window.location.hash);
                         const scroller = this.$refs.pageScroller;
@@ -830,13 +795,6 @@
                                 scroller.scrollTo({ top: target.offsetTop, behavior: 'instant' });
                             });
                         }
-                    }
-                },
-
-                scrollToSectionById(id) {
-                    const target = document.getElementById(id);
-                    if (target) {
-                        this.scrollToElement(target);
                     }
                 },
 
@@ -945,6 +903,44 @@
                     e.preventDefault();
                     if (step.target) {
                         this.scrollToElement(step.target);
+                    }
+                },
+
+                handleTouchStart(e) {
+                    if (!this.opened || this.lightboxOpen || e.touches.length !== 1) return;
+                    const tag = e.target?.tagName;
+                    if (['INPUT', 'TEXTAREA', 'SELECT', 'OPTION'].includes(tag)) return;
+                    if (e.target?.closest('.overflow-x-auto')) return;
+
+                    const downStep = this.resolveAdjacentSection(1);
+                    const upStep = this.resolveAdjacentSection(-1);
+
+                    this.touchStartY = e.touches[0].clientY;
+                    this.touchStartX = e.touches[0].clientX;
+                    this.touchNextTarget = (downStep && downStep.atBoundary) ? downStep.target : null;
+                    this.touchPrevTarget = (upStep && upStep.atBoundary) ? upStep.target : null;
+                },
+
+                handleTouchEnd(e) {
+                    if (this.touchStartY === null || !this.opened || this.lightboxOpen) {
+                        this.touchStartY = null;
+                        return;
+                    }
+
+                    const touch = e.changedTouches?.[0];
+                    const dy = touch ? (this.touchStartY - touch.clientY) : 0;
+                    const dx = touch ? Math.abs(this.touchStartX - touch.clientX) : 0;
+                    const target = dy > 0 ? this.touchNextTarget : this.touchPrevTarget;
+                    this.touchStartY = null;
+                    this.touchNextTarget = null;
+                    this.touchPrevTarget = null;
+
+                    if (Math.abs(dy) < 28 || dx > Math.abs(dy) || !target) return;
+
+                    const now = performance.now();
+                    if (now >= this.touchLockUntil) {
+                        this.touchLockUntil = now + 450;
+                        this.scrollToElement(target);
                     }
                 },
 
