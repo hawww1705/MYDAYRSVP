@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" class="scroll-smooth snap-y snap-proximity">
+<html lang="id" class="h-full">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -81,8 +81,8 @@
             gallery: @js($galleryMedia->map(fn ($g) => ['url' => $g->url(), 'caption' => $g->caption ?? $g->title ?? ''])->values())
         })"
         x-init="init()"
-        :class="opened ? 'relative min-h-screen w-full' : 'relative h-screen w-full overflow-hidden'"
-        class="relative min-h-screen w-full"
+        @keydown.window="handleKey($event)"
+        class="relative h-screen h-dvh w-full overflow-hidden"
     >
         <!-- Desktop Split-Screen Left Fixed Panel (muncul setelah Buka Undangan di layar >= 1024px) -->
         <aside
@@ -147,11 +147,12 @@
             </div>
         </template>
 
-        <!-- Kolom Konten Undangan (Fullscreen sebelum dibuka; kolom kanan 460px setelah dibuka di laptop) -->
+        <!-- Kolom Konten Undangan (Fullscreen sebelum dibuka; kolom kanan 460px scroll snap ketat per halaman setelah dibuka) -->
         <div
+            x-ref="pageScroller"
             :class="opened
-                ? 'relative mx-auto min-h-screen w-full max-w-[460px] shadow-2xl lg:mx-0 lg:ml-auto lg:w-[460px] lg:max-w-none'
-                : 'relative min-h-screen w-full'"
+                ? 'relative mx-auto h-screen h-dvh w-full max-w-[460px] overflow-y-auto snap-y snap-mandatory scroll-smooth shadow-2xl lg:mx-0 lg:ml-auto lg:w-[460px] lg:max-w-none'
+                : 'relative h-screen h-dvh w-full overflow-hidden'"
             style="background-color: var(--color-bg);"
         >
         @if ($isAdminPreview)
@@ -175,14 +176,15 @@
                     ? "background-image: linear-gradient(var(--color-overlay), var(--color-overlay)), url('".e($bgMedia->url())."'); background-size: cover; background-position: center;"
                     : '';
                 $nextArrowClass = $bgMedia ? 'text-white/80 hover:text-white' : 'theme-muted-text hover:opacity-80';
-                $pageSectionClass = 'relative flex min-h-screen min-h-dvh w-full snap-start flex-col justify-between px-6 py-12';
+                $pageSectionClass = 'relative flex min-h-full min-h-dvh w-full snap-start snap-always flex-col justify-between px-6 py-12';
             @endphp
 
             @if ($sKey === 'cover')
                 <!-- 1. COVER (Fullscreen sebelum dibuka; Hero kanan saat dibuka di desktop) -->
                 <section
                     id="section-cover"
-                    class="relative flex min-h-screen min-h-dvh w-full snap-start flex-col items-center justify-between px-6 py-12 text-center text-white overflow-hidden"
+                    data-page-section="true"
+                    class="relative flex min-h-full min-h-dvh w-full snap-start snap-always flex-col items-center justify-between px-6 py-12 text-center text-white overflow-hidden"
                     style="{{ $coverMedia
                         ? "background-image: linear-gradient(var(--color-overlay), var(--color-overlay)), url('".e($coverMedia->url())."'); background-size: cover; background-position: center;"
                         : ($bgStyle ?: 'background: linear-gradient(var(--color-overlay), var(--color-overlay)), linear-gradient(155deg, var(--color-primary), var(--color-accent));') }}"
@@ -237,7 +239,11 @@
 
                         @if ($nextSectionKey)
                             <div x-cloak x-show="opened" class="pb-4 text-center">
-                                <a href="#section-{{ $nextSectionKey }}" class="inline-flex flex-col items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.28em] text-white/80 hover:text-white">
+                                <a
+                                    href="#section-{{ $nextSectionKey }}"
+                                    @click.prevent="scrollToSectionById('section-{{ $nextSectionKey }}')"
+                                    class="inline-flex flex-col items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.28em] text-white/80 hover:text-white"
+                                >
                                     <span>Scroll</span>
                                     <span aria-hidden="true">&darr;</span>
                                 </a>
@@ -248,7 +254,7 @@
 
             @elseif ($sKey === 'quote')
                 <!-- 2. KUTIPAN, MONOGRAM & HASHTAG -->
-                <section id="section-quote" class="{{ $pageSectionClass }} text-center" style="{{ $bgStyle }}">
+                <section id="section-quote" data-page-section="true" class="{{ $pageSectionClass }} text-center" style="{{ $bgStyle }}">
                     <div aria-hidden="true"></div>
                     <div class="theme-surface my-auto p-7 shadow-sm" style="border: 1px solid color-mix(in srgb, var(--color-accent) 25%, transparent);">
                         @if ($content['monogram'])
@@ -273,7 +279,7 @@
 
             @elseif ($sKey === 'groom')
                 <!-- 3. MEMPELAI PRIA -->
-                <section id="section-groom" class="{{ $pageSectionClass }} text-center" style="{{ $bgStyle }}">
+                <section id="section-groom" data-page-section="true" class="{{ $pageSectionClass }} text-center" style="{{ $bgStyle }}">
                     <div aria-hidden="true"></div>
                     <div class="theme-surface my-auto p-7 shadow-sm">
                         <p class="text-[11px] font-semibold uppercase tracking-[0.24em] theme-muted-text">Mempelai Pria</p>
@@ -308,7 +314,7 @@
 
             @elseif ($sKey === 'bride')
                 <!-- 4. MEMPELAI WANITA -->
-                <section id="section-bride" class="{{ $pageSectionClass }} text-center" style="{{ $bgStyle }}">
+                <section id="section-bride" data-page-section="true" class="{{ $pageSectionClass }} text-center" style="{{ $bgStyle }}">
                     <div aria-hidden="true"></div>
                     <div class="theme-surface my-auto p-7 shadow-sm">
                         <p class="text-[11px] font-semibold uppercase tracking-[0.24em] theme-muted-text">Mempelai Wanita</p>
@@ -343,7 +349,7 @@
 
             @elseif ($sKey === 'countdown')
                 <!-- 5. COUNTDOWN & SIMPAN TANGGAL -->
-                <section id="section-countdown" class="{{ $pageSectionClass }} text-center" style="{{ $bgStyle }}">
+                <section id="section-countdown" data-page-section="true" class="{{ $pageSectionClass }} text-center" style="{{ $bgStyle }}">
                     <div aria-hidden="true"></div>
                     <div class="theme-surface my-auto p-6 shadow-sm">
                         <p class="text-[11px] font-semibold uppercase tracking-[0.22em] theme-muted-text">Menghitung Hari</p>
@@ -392,7 +398,7 @@
 
             @elseif ($sKey === 'events')
                 <!-- 6. RANGKAIAN SESI ACARA -->
-                <section id="section-events" class="{{ $pageSectionClass }}" style="{{ $bgStyle }}">
+                <section id="section-events" data-page-section="true" class="{{ $pageSectionClass }}" style="{{ $bgStyle }}">
                     <div aria-hidden="true"></div>
                     <div class="my-auto w-full">
                         <div class="mb-6 text-center">
@@ -439,7 +445,7 @@
 
             @elseif ($sKey === 'rsvp')
                 <!-- 7. FORM RSVP & UCAPAN -->
-                <section id="section-rsvp" class="{{ $pageSectionClass }}" style="{{ $bgStyle }}">
+                <section id="section-rsvp" data-page-section="true" class="{{ $pageSectionClass }}" style="{{ $bgStyle }}">
                     <div aria-hidden="true"></div>
                     <div class="theme-surface my-auto p-6 shadow-sm">
                         <div class="text-center">
@@ -604,7 +610,7 @@
 
             @elseif ($sKey === 'wishes')
                 <!-- 8. DAFTAR UCAPAN & DOA (Paginasi + Waktu Relatif) -->
-                <section id="section-wishes" class="{{ $pageSectionClass }}" style="{{ $bgStyle }}">
+                <section id="section-wishes" data-page-section="true" class="{{ $pageSectionClass }}" style="{{ $bgStyle }}">
                     <div aria-hidden="true"></div>
                     <div class="my-auto w-full">
                         <div class="mb-5 text-center">
@@ -641,7 +647,7 @@
 
             @elseif ($sKey === 'gallery')
                 <!-- 9. GALERI GESER HORIZONTAL + LIGHTBOX + CERITA CINTA -->
-                <section id="section-gallery" class="{{ $pageSectionClass }}" style="{{ $bgStyle }}">
+                <section id="section-gallery" data-page-section="true" class="{{ $pageSectionClass }}" style="{{ $bgStyle }}">
                     <div aria-hidden="true"></div>
                     <div class="my-auto w-full">
                         @if (count($content['stories']) > 0)
@@ -699,7 +705,7 @@
 
             @elseif ($sKey === 'gift')
                 <!-- 10. HADIAH: KARTU REKENING + OPSIONAL QRIS -->
-                <section id="section-gift" class="{{ $pageSectionClass }} text-center" style="{{ $bgStyle }}">
+                <section id="section-gift" data-page-section="true" class="{{ $pageSectionClass }} text-center" style="{{ $bgStyle }}">
                     <div aria-hidden="true"></div>
                     <div class="my-auto w-full">
                         <div class="mb-5">
@@ -741,7 +747,7 @@
 
             @elseif ($sKey === 'closing')
                 <!-- 11. PENUTUP -->
-                <section id="section-closing" class="{{ $pageSectionClass }} text-center" style="{{ $bgStyle }}">
+                <section id="section-closing" data-page-section="true" class="{{ $pageSectionClass }} text-center" style="{{ $bgStyle }}">
                     <div aria-hidden="true"></div>
                     <div class="theme-surface my-auto p-7 shadow-sm">
                         <p class="text-xs leading-relaxed theme-muted-text">{{ $content['closing_text'] }}</p>
@@ -751,7 +757,11 @@
                         </p>
                     </div>
                     <div class="pt-6 text-center">
-                        <a href="#section-{{ $sections[0]['key'] ?? 'cover' }}" class="inline-flex flex-col items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.24em] {{ $nextArrowClass }}">
+                        <a
+                            href="#section-{{ $sections[0]['key'] ?? 'cover' }}"
+                            @click.prevent="scrollToSectionById('section-{{ $sections[0]['key'] ?? 'cover' }}')"
+                            class="inline-flex flex-col items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.24em] {{ $nextArrowClass }}"
+                        >
                             <span aria-hidden="true">&uarr;</span>
                             <span>Kembali ke Atas</span>
                         </a>
@@ -802,10 +812,140 @@
                 lightboxIndex: 0,
                 toastMessage: '',
                 countdown: { days: 0, hours: 0, minutes: 0, seconds: 0 },
+                wheelLockUntil: 0,
+                lastWheelAt: 0,
+                gestureCooling: false,
+                gestureResetTimer: null,
+                snapRestoreTimer: null,
 
                 init() {
                     this.restoreMusicPreference();
                     this.startCountdown();
+                    window.addEventListener('wheel', (e) => this.handleWheel(e), { passive: false });
+                    if (this.opened && window.location.hash) {
+                        const target = document.querySelector(window.location.hash);
+                        const scroller = this.$refs.pageScroller;
+                        if (target && scroller) {
+                            this.$nextTick(() => {
+                                scroller.scrollTo({ top: target.offsetTop, behavior: 'instant' });
+                            });
+                        }
+                    }
+                },
+
+                scrollToSectionById(id) {
+                    const target = document.getElementById(id);
+                    if (target) {
+                        this.scrollToElement(target);
+                    }
+                },
+
+                scrollToElement(el) {
+                    const scroller = this.$refs.pageScroller;
+                    if (!scroller || !el) return;
+
+                    clearTimeout(this.snapRestoreTimer);
+                    scroller.style.scrollSnapType = 'none';
+                    scroller.scrollTo({ top: el.offsetTop, behavior: 'smooth' });
+                    this.snapRestoreTimer = setTimeout(() => {
+                        scroller.style.scrollSnapType = '';
+                    }, 580);
+                },
+
+                findCurrentSectionIndex(sections, viewTop, viewHeight) {
+                    const mid = viewTop + viewHeight * 0.45;
+                    for (let i = sections.length - 1; i >= 0; i--) {
+                        if (sections[i].offsetTop <= mid) {
+                            return i;
+                        }
+                    }
+                    return 0;
+                },
+
+                resolveAdjacentSection(dir) {
+                    const scroller = this.$refs.pageScroller;
+                    if (!scroller) return null;
+
+                    const sections = Array.from(scroller.querySelectorAll('[data-page-section="true"]'));
+                    if (sections.length === 0) return null;
+
+                    const viewTop = scroller.scrollTop;
+                    const viewBottom = viewTop + scroller.clientHeight;
+                    const currentIdx = this.findCurrentSectionIndex(sections, viewTop, scroller.clientHeight);
+                    const activeSec = sections[currentIdx];
+
+                    if (activeSec) {
+                        const secTop = activeSec.offsetTop;
+                        const secBottom = secTop + activeSec.offsetHeight;
+                        const tolerance = 12;
+
+                        // Jika section lebih tinggi dari layar dan belum mentok atas/bawah section tsb,
+                        // biarkan scroll natural di dalam section sebelum berpindah ke section lain.
+                        if (dir > 0 && secBottom - viewBottom > tolerance) return { atBoundary: false, target: null };
+                        if (dir < 0 && viewTop - secTop > tolerance) return { atBoundary: false, target: null };
+                    }
+
+                    const targetIdx = Math.max(0, Math.min(sections.length - 1, currentIdx + dir));
+
+                    return {
+                        atBoundary: true,
+                        target: targetIdx !== currentIdx ? sections[targetIdx] : null,
+                    };
+                },
+
+                handleWheel(e) {
+                    if (!this.opened || this.lightboxOpen) return;
+                    if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || Math.abs(e.deltaY) < 4) return;
+
+                    const tag = e.target?.tagName;
+                    if (tag === 'TEXTAREA' || tag === 'SELECT') return;
+                    if (e.target?.closest('.overflow-x-auto')) return;
+
+                    const step = this.resolveAdjacentSection(e.deltaY > 0 ? 1 : -1);
+                    if (!step || !step.atBoundary) return;
+
+                    e.preventDefault();
+
+                    const now = performance.now();
+                    const gap = now - this.lastWheelAt;
+                    this.lastWheelAt = now;
+
+                    if (this.gestureCooling && gap < 140) {
+                        clearTimeout(this.gestureResetTimer);
+                        this.gestureResetTimer = setTimeout(() => {
+                            this.gestureCooling = false;
+                        }, 180);
+                        return;
+                    }
+
+                    if (now < this.wheelLockUntil || !step.target) {
+                        return;
+                    }
+
+                    this.wheelLockUntil = now + 560;
+                    this.gestureCooling = true;
+                    clearTimeout(this.gestureResetTimer);
+                    this.gestureResetTimer = setTimeout(() => {
+                        this.gestureCooling = false;
+                    }, 180);
+
+                    this.scrollToElement(step.target);
+                },
+
+                handleKey(e) {
+                    if (!this.opened || this.lightboxOpen) return;
+                    const tag = document.activeElement?.tagName;
+                    if (['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(tag)) return;
+                    if (!['ArrowDown', 'PageDown', 'ArrowUp', 'PageUp'].includes(e.key)) return;
+
+                    const dir = (e.key === 'ArrowDown' || e.key === 'PageDown') ? 1 : -1;
+                    const step = this.resolveAdjacentSection(dir);
+                    if (!step || !step.atBoundary) return;
+
+                    e.preventDefault();
+                    if (step.target) {
+                        this.scrollToElement(step.target);
+                    }
                 },
 
                 restoreMusicPreference() {
@@ -838,7 +978,9 @@
                         }
                     }
                     if (window.innerWidth >= 1024) {
-                        window.scrollTo({ top: 0, behavior: 'instant' });
+                        if (this.$refs.pageScroller) {
+                            this.$refs.pageScroller.scrollTo({ top: 0, behavior: 'instant' });
+                        }
                         return;
                     }
 
@@ -846,7 +988,7 @@
                         || document.getElementById('section-quote')
                         || document.getElementById('section-events');
                     if (nextEl) {
-                        setTimeout(() => nextEl.scrollIntoView({ behavior: 'smooth' }), 120);
+                        setTimeout(() => this.scrollToElement(nextEl), 120);
                     }
                 },
 
