@@ -68,6 +68,7 @@ test('public invitation resolves /i/{slug}?code=..., greets guest, and tracks fi
         ->assertSee('data-page-section="true"', false)
         ->assertSee('this.handleWheel(e)', false)
         ->assertSee('this.handleTouchEnd(e)', false)
+        ->assertSee('x-show="!opened"', false)
         ->assertDontSee('>Scroll<', false)
         ->assertDontSee('>Lanjut<', false);
 

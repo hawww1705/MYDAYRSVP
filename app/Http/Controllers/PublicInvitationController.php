@@ -104,7 +104,7 @@ class PublicInvitationController extends Controller
             ->where('is_visible', true)
             ->orderByDesc('is_pinned')
             ->latest('id')
-            ->paginate(6, ['*'], 'wish_page')
+            ->paginate(4, ['*'], 'wish_page')
             ->withQueryString();
 
         $tokens = $this->sanitizeCssTokens($event->resolvedThemeTokens());

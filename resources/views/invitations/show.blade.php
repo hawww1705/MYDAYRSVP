@@ -66,7 +66,6 @@
             .'&details='.urlencode($event->publicUrl());
         $hasCoverSection = collect($sections)->contains('key', 'cover');
         $leftShowcaseMedia = $coverMedia ?? $backgrounds->get('cover');
-        $rightHeroAlternateMedia = $backgrounds->get('cover') ?? $galleryMedia->first();
         $leftShowcaseStyle = $leftShowcaseMedia
             ? "background-image: linear-gradient(180deg, rgba(0,0,0,0.45) 0%, var(--color-overlay) 55%, rgba(0,0,0,0.58) 100%), url('".e($leftShowcaseMedia->url())."'); background-size: cover; background-position: center;"
             : 'background: linear-gradient(var(--color-overlay), var(--color-overlay)), linear-gradient(155deg, var(--color-primary), var(--color-accent));';
@@ -178,24 +177,17 @@
             @endphp
 
             @if ($sKey === 'cover')
-                <!-- 1. COVER (Fullscreen sebelum dibuka; Hero kanan saat dibuka di desktop) -->
+                <!-- 1. COVER (Fullscreen sebelum dibuka; tersembunyi setelah masuk isi agar tidak double di laptop/HP) -->
                 <section
                     id="section-cover"
+                    x-show="!opened"
+                    :data-page-section="opened ? null : 'true'"
                     data-page-section="true"
                     class="relative flex min-h-full min-h-dvh w-full snap-start snap-always flex-col items-center justify-between px-6 py-12 text-center text-white overflow-hidden"
                     style="{{ $coverMedia
                         ? "background-image: linear-gradient(var(--color-overlay), var(--color-overlay)), url('".e($coverMedia->url())."'); background-size: cover; background-position: center;"
                         : ($bgStyle ?: 'background: linear-gradient(var(--color-overlay), var(--color-overlay)), linear-gradient(155deg, var(--color-primary), var(--color-accent));') }}"
                 >
-                    @if ($rightHeroAlternateMedia)
-                        <div
-                            x-cloak
-                            x-show="opened"
-                            class="pointer-events-none absolute inset-0 hidden lg:block bg-cover bg-center"
-                            style="background-image: linear-gradient(var(--color-overlay), var(--color-overlay)), url('{{ e($rightHeroAlternateMedia->url()) }}');"
-                        ></div>
-                    @endif
-
                     <div class="relative z-10 pt-6">
                         <p class="text-[11px] font-semibold uppercase tracking-[0.28em] opacity-85">Undangan Pernikahan</p>
                         @if ($content['monogram'])
@@ -803,11 +795,27 @@
                     if (!scroller || !el) return;
 
                     clearTimeout(this.snapRestoreTimer);
+                    if (this._onScrollEndCleanup) {
+                        this._onScrollEndCleanup();
+                    }
+
+                    const targetTop = el.offsetTop;
                     scroller.style.scrollSnapType = 'none';
-                    scroller.scrollTo({ top: el.offsetTop, behavior: 'smooth' });
-                    this.snapRestoreTimer = setTimeout(() => {
+                    scroller.scrollTo({ top: targetTop, behavior: 'smooth' });
+
+                    const restoreSnap = () => {
+                        clearTimeout(this.snapRestoreTimer);
+                        scroller.removeEventListener('scrollend', restoreSnap);
+                        this._onScrollEndCleanup = null;
+                        if (Math.abs(scroller.scrollTop - targetTop) > 4) {
+                            scroller.scrollTo({ top: targetTop, behavior: 'instant' });
+                        }
                         scroller.style.scrollSnapType = '';
-                    }, 580);
+                    };
+
+                    this._onScrollEndCleanup = () => scroller.removeEventListener('scrollend', restoreSnap);
+                    scroller.addEventListener('scrollend', restoreSnap, { once: true });
+                    this.snapRestoreTimer = setTimeout(restoreSnap, 700);
                 },
 
                 findCurrentSectionIndex(sections, viewTop, viewHeight) {
@@ -880,12 +888,12 @@
                         return;
                     }
 
-                    this.wheelLockUntil = now + 560;
+                    this.wheelLockUntil = now + 420;
                     this.gestureCooling = true;
                     clearTimeout(this.gestureResetTimer);
                     this.gestureResetTimer = setTimeout(() => {
                         this.gestureCooling = false;
-                    }, 180);
+                    }, 150);
 
                     this.scrollToElement(step.target);
                 },
@@ -973,19 +981,12 @@
                             this.playCurrentTrack();
                         }
                     }
-                    if (window.innerWidth >= 1024) {
+
+                    this.$nextTick(() => {
                         if (this.$refs.pageScroller) {
                             this.$refs.pageScroller.scrollTo({ top: 0, behavior: 'instant' });
                         }
-                        return;
-                    }
-
-                    const nextEl = document.getElementById('section-cover')?.nextElementSibling
-                        || document.getElementById('section-quote')
-                        || document.getElementById('section-events');
-                    if (nextEl) {
-                        setTimeout(() => this.scrollToElement(nextEl), 120);
-                    }
+                    });
                 },
 
                 currentTrack() {
