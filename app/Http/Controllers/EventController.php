@@ -80,7 +80,7 @@ class EventController extends Controller
     public function store(StoreEventRequest $request): RedirectResponse
     {
         $validated = $request->validated();
-        $validated['theme_tokens'] = $this->sanitizeThemeTokens($validated['theme_tokens'] ?? null);
+        $validated['theme_tokens'] = Theme::filterDesignTokens($validated['theme_tokens'] ?? null);
 
         $event = Event::create($validated);
 
@@ -133,7 +133,7 @@ class EventController extends Controller
     public function update(UpdateEventRequest $request, Event $event): RedirectResponse
     {
         $validated = $request->validated();
-        $validated['theme_tokens'] = $this->sanitizeThemeTokens($validated['theme_tokens'] ?? null);
+        $validated['theme_tokens'] = Theme::filterDesignTokens($validated['theme_tokens'] ?? null);
 
         $event->update($validated);
 
@@ -305,29 +305,5 @@ class EventController extends Controller
             'recent_logs' => $recentLogs,
             'refreshed_at' => now()->format('H:i:s'),
         ];
-    }
-
-    /**
-     * @param  array<string, mixed>|null  $tokens
-     * @return array<string, string>|null
-     */
-    private function sanitizeThemeTokens(?array $tokens): ?array
-    {
-        if (! is_array($tokens)) {
-            return null;
-        }
-
-        $allowedKeys = array_keys(Theme::baseDesignTokens());
-        $filtered = [];
-
-        foreach ($tokens as $key => $value) {
-            $tokenKey = (string) $key;
-            $trimmed = trim((string) $value);
-            if (in_array($tokenKey, $allowedKeys, true) && $trimmed !== '') {
-                $filtered[$tokenKey] = $trimmed;
-            }
-        }
-
-        return count($filtered) > 0 ? $filtered : null;
     }
 }

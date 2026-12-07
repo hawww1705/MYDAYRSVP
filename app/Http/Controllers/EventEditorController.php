@@ -194,20 +194,11 @@ class EventEditorController extends Controller
             'theme_tokens.*' => ['nullable', 'string', 'max:150'],
         ]);
 
-        $allowedKeys = array_keys(Theme::baseDesignTokens());
-        $tokens = [];
-
-        foreach ($validated['theme_tokens'] ?? [] as $key => $value) {
-            $k = (string) $key;
-            $trimmed = trim((string) $value);
-            if (in_array($k, $allowedKeys, true) && $trimmed !== '') {
-                $tokens[$k] = $trimmed;
-            }
-        }
+        $tokens = Theme::filterDesignTokens($validated['theme_tokens'] ?? null);
 
         $event->update([
             'theme_id' => $validated['theme_id'] ?: null,
-            'theme_tokens' => count($tokens) > 0 ? $tokens : null,
+            'theme_tokens' => $tokens,
         ]);
 
         return redirect()

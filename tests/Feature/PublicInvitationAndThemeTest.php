@@ -292,3 +292,19 @@ test('trust proxies preserves https scheme for assets and routes behind reverse 
         ->assertSee('action="https://mydayrsvp-production.up.railway.app/login"', false)
         ->assertDontSee('http://mydayrsvp-production.up.railway.app', false);
 });
+
+test('invalid theme color tokens such as dash fall back to readable default surface color', function () {
+    $event = Event::factory()->create([
+        'slug' => 'safe-surface-token',
+        'is_published' => true,
+        'theme_tokens' => [
+            '--color-surface' => '-',
+            '--color-primary' => '#9E5A63',
+        ],
+    ]);
+
+    $this->get('/i/safe-surface-token')
+        ->assertOk()
+        ->assertSee('--color-surface: #FFFFFF;', false)
+        ->assertDontSee('--color-surface: -;', false);
+});

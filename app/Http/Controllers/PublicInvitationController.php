@@ -412,22 +412,7 @@ class PublicInvitationController extends Controller
             }
 
             $val = trim((string) $value);
-            $lower = strtolower($val);
-
-            if (
-                $val === ''
-                || str_contains($lower, 'url(')
-                || str_contains($lower, 'expression(')
-                || str_contains($lower, 'javascript:')
-                || str_contains($lower, '@import')
-                || preg_match('/[<>\{\};\\\\]/', $val)
-            ) {
-                $clean[$k] = $defaults[$k];
-
-                continue;
-            }
-
-            $clean[$k] = $val;
+            $clean[$k] = Theme::isValidDesignToken($k, $val) ? $val : $defaults[$k];
         }
 
         return array_merge($defaults, $clean);

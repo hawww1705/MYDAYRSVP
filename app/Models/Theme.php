@@ -145,4 +145,60 @@ class Theme extends Model
             '--radius' => '1rem',
         ];
     }
+
+    public static function isValidDesignToken(string $key, string $value): bool
+    {
+        $val = trim($value);
+        $lower = strtolower($val);
+
+        if (
+            $val === ''
+            || str_contains($lower, 'url(')
+            || str_contains($lower, 'expression(')
+            || str_contains($lower, 'javascript:')
+            || str_contains($lower, '@import')
+            || preg_match('/[<>\{\};\\\\]/', $val)
+        ) {
+            return false;
+        }
+
+        if (str_starts_with($key, '--color-')) {
+            return (bool) (
+                preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $val)
+                || preg_match('/^(?:rgb|rgba|hsl|hsla)\(\s*[0-9.%\s,]+\)$/i', $val)
+            );
+        }
+
+        if ($key === '--radius') {
+            return (bool) preg_match('/^\d+(?:\.\d+)?(?:px|rem|em|%)$/i', $val);
+        }
+
+        return true;
+    }
+
+    /**
+     * Saring & validasi array input token desain dari form sebelum disimpan ke database.
+     *
+     * @param  array<string, mixed>|null  $tokens
+     * @return array<string, string>|null
+     */
+    public static function filterDesignTokens(?array $tokens): ?array
+    {
+        if (! is_array($tokens)) {
+            return null;
+        }
+
+        $allowedKeys = array_keys(static::baseDesignTokens());
+        $filtered = [];
+
+        foreach ($tokens as $key => $value) {
+            $tokenKey = (string) $key;
+            $trimmed = trim((string) $value);
+            if (in_array($tokenKey, $allowedKeys, true) && static::isValidDesignToken($tokenKey, $trimmed)) {
+                $filtered[$tokenKey] = $trimmed;
+            }
+        }
+
+        return count($filtered) > 0 ? $filtered : null;
+    }
 }
