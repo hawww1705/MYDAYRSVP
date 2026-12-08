@@ -257,33 +257,67 @@
             </div>
         </div>
 
-        <div>
-            <x-input-label value="Jenis Undangan (Standard vs Animasi)" />
-            <div class="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                @foreach ($invitationModes ?? \App\Enums\InvitationMode::cases() as $mode)
-                    <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-4 transition has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/50">
-                        <input
-                            type="radio"
-                            name="invitation_mode"
-                            value="{{ $mode->value }}"
-                            @checked(old('invitation_mode', $isEdit ? $event->invitationModeValue() : 'standard') === $mode->value)
-                            class="mt-0.5 text-indigo-600 focus:ring-indigo-500"
-                        />
-                        <div class="min-w-0">
-                            <span class="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                                <span>{{ $mode->label() }}</span>
-                                @if ($mode->value === 'animated')
-                                    <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-800">Premium FX</span>
-                                @endif
-                            </span>
-                            <span class="mt-0.5 block text-xs text-slate-500">
-                                {{ $mode->description() }}
-                            </span>
-                        </div>
-                    </label>
-                @endforeach
+        <div x-data="{ invMode: @js(old('invitation_mode', $isEdit ? $event->invitationModeValue() : 'standard')) }" class="space-y-4">
+            <div>
+                <x-input-label value="Jenis Undangan (Standard vs Animasi)" />
+                <div class="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    @foreach ($invitationModes ?? \App\Enums\InvitationMode::cases() as $mode)
+                        <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-4 transition has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/50">
+                            <input
+                                type="radio"
+                                name="invitation_mode"
+                                value="{{ $mode->value }}"
+                                x-model="invMode"
+                                @checked(old('invitation_mode', $isEdit ? $event->invitationModeValue() : 'standard') === $mode->value)
+                                class="mt-0.5 text-indigo-600 focus:ring-indigo-500"
+                            />
+                            <div class="min-w-0">
+                                <span class="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                                    <span>{{ $mode->label() }}</span>
+                                    @if ($mode->value === 'animated')
+                                        <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-800">Premium FX</span>
+                                    @endif
+                                </span>
+                                <span class="mt-0.5 block text-xs text-slate-500">
+                                    {{ $mode->description() }}
+                                </span>
+                            </div>
+                        </label>
+                    @endforeach
+                </div>
+                <x-input-error :messages="$errors->get('invitation_mode')" class="mt-1.5" />
             </div>
-            <x-input-error :messages="$errors->get('invitation_mode')" class="mt-1.5" />
+
+            <div x-cloak x-show="invMode === 'animated'" class="rounded-2xl border border-indigo-100 bg-indigo-50/30 p-4">
+                <x-input-label value="Pilihan Template Animasi" />
+                <p class="mt-0.5 text-xs text-slate-500">Pilih gaya ilustrasi, bingkai foto, dan koreografi animasi untuk undangan ini.</p>
+                <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    @foreach ($animationTemplates ?? \App\Enums\AnimationTemplate::cases() as $tpl)
+                        <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white p-3.5 transition has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/60">
+                            <input
+                                type="radio"
+                                name="animation_template"
+                                value="{{ $tpl->value }}"
+                                @checked(old('animation_template', $isEdit ? $event->animationTemplateValue() : 'vintage-garden') === $tpl->value)
+                                class="mt-0.5 text-indigo-600 focus:ring-indigo-500"
+                            />
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-bold text-slate-900">{{ $tpl->label() }}</span>
+                                    <div class="flex -space-x-1">
+                                        @foreach ($tpl->swatchColors() as $sw)
+                                            <span class="h-3.5 w-3.5 rounded-full border border-white shadow-2xs" style="background: {{ $sw }}"></span>
+                                        @endforeach
+                                    </div>
+                                </div>
+                                <span class="mt-0.5 inline-block rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">{{ $tpl->badge() }}</span>
+                                <span class="mt-1 block text-[11px] leading-relaxed text-slate-500">{{ $tpl->description() }}</span>
+                            </div>
+                        </label>
+                    @endforeach
+                </div>
+                <x-input-error :messages="$errors->get('animation_template')" class="mt-1.5" />
+            </div>
         </div>
 
         <div>

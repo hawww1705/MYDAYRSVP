@@ -44,8 +44,26 @@
 @php
     $isAnimated = (bool) ($isAnimated ?? $event->isAnimatedInvitation());
     $invitationMode = $invitationMode ?? $event->invitationModeValue();
+    $animationTemplateValue = isset($animationTemplate)
+        ? ($animationTemplate instanceof \App\Enums\AnimationTemplate ? $animationTemplate->value : (string) $animationTemplate)
+        : $event->animationTemplateValue();
+    $portraitFrameClass = match ($animationTemplateValue) {
+        'coquette-sketch' => 'inv-coquette-frame',
+        'fairytale-chateau' => 'inv-rococo-frame',
+        'retro-pastel-pop' => 'inv-stamp-frame',
+        default => 'inv-arch-frame',
+    };
+    $portraitClipClass = match ($animationTemplateValue) {
+        'retro-pastel-pop' => 'rounded-md',
+        'fairytale-chateau' => 'rounded-t-[128px] rounded-b-[1.6rem]',
+        default => 'rounded-t-[124px] rounded-b-xl',
+    };
 @endphp
-<body class="invitation-root antialiased {{ $isAnimated ? 'inv-animated' : 'inv-standard' }}" data-invitation-mode="{{ $invitationMode }}">
+<body
+    class="invitation-root antialiased {{ $isAnimated ? 'inv-animated inv-tpl-'.$animationTemplateValue : 'inv-standard' }}"
+    data-invitation-mode="{{ $invitationMode }}"
+    @if ($isAnimated) data-animation-template="{{ $animationTemplateValue }}" @endif
+>
     @php
         $coverMedia = $mediaGrouped['cover'];
         $groomMedia = $mediaGrouped['groom'];
@@ -98,10 +116,10 @@
         >
             @if ($isAnimated)
                 <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $leftShowcaseStyle }}" aria-hidden="true"></div>
-                @include('invitations.partials.animated-ornaments', ['type' => 'garden-full'])
-                @include('invitations.partials.animated-ornaments', ['type' => 'cover-arch'])
-                @include('invitations.partials.animated-ornaments', ['type' => 'petals'])
-                @include('invitations.partials.animated-ornaments', ['type' => 'butterflies'])
+                @include('invitations.partials.animated-ornaments', ['type' => 'garden-full', 'template' => $animationTemplateValue])
+                @include('invitations.partials.animated-ornaments', ['type' => 'cover-arch', 'template' => $animationTemplateValue])
+                @include('invitations.partials.animated-ornaments', ['type' => 'petals', 'template' => $animationTemplateValue])
+                @include('invitations.partials.animated-ornaments', ['type' => 'butterflies', 'template' => $animationTemplateValue])
             @endif
             <div class="relative z-20 max-w-xl {{ $isAnimated ? 'px-10 pt-8 drop-shadow-[0_2px_12px_rgba(0,0,0,0.65)]' : '' }}">
                 <p class="text-xs font-semibold uppercase tracking-[0.28em] text-white/90">
@@ -135,8 +153,8 @@
                 class="pointer-events-none fixed inset-y-0 left-1/2 z-30 w-full max-w-[460px] -translate-x-1/2 overflow-hidden lg:left-auto lg:right-0 lg:w-[460px] lg:max-w-none lg:translate-x-0"
                 aria-hidden="true"
             >
-                @include('invitations.partials.animated-ornaments', ['type' => 'petals'])
-                @include('invitations.partials.animated-ornaments', ['type' => 'butterflies'])
+                @include('invitations.partials.animated-ornaments', ['type' => 'petals', 'template' => $animationTemplateValue])
+                @include('invitations.partials.animated-ornaments', ['type' => 'butterflies', 'template' => $animationTemplateValue])
             </div>
         @endif
 
@@ -269,10 +287,10 @@
                 >
                     @if ($isAnimated)
                         <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $coverBgStyle }}" aria-hidden="true"></div>
-                        @include('invitations.partials.animated-ornaments', ['type' => 'garden-full'])
-                        @include('invitations.partials.animated-ornaments', ['type' => 'cover-arch'])
-                        @include('invitations.partials.animated-ornaments', ['type' => 'petals'])
-                        @include('invitations.partials.animated-ornaments', ['type' => 'butterflies'])
+                        @include('invitations.partials.animated-ornaments', ['type' => 'garden-full', 'template' => $animationTemplateValue])
+                        @include('invitations.partials.animated-ornaments', ['type' => 'cover-arch', 'template' => $animationTemplateValue])
+                        @include('invitations.partials.animated-ornaments', ['type' => 'petals', 'template' => $animationTemplateValue])
+                        @include('invitations.partials.animated-ornaments', ['type' => 'butterflies', 'template' => $animationTemplateValue])
                     @endif
 
                     <div class="relative z-20 pt-8" data-anim="fade-down">
@@ -297,7 +315,7 @@
                             {{ $content['couple_title'] }}
                         </h1>
                         @if ($isAnimated)
-                            @include('invitations.partials.animated-ornaments', ['type' => 'divider', 'tone' => 'light'])
+                            @include('invitations.partials.animated-ornaments', ['type' => 'divider', 'tone' => 'light', 'template' => $animationTemplateValue])
                         @endif
                         <p class="text-sm opacity-95 drop-shadow-xs">
                             {{ $event->event_date?->translatedFormat('l, d F Y') }}
@@ -331,7 +349,7 @@
                         @if ($bgMedia)
                             <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $bgStyle }}" aria-hidden="true"></div>
                         @endif
-                        @include('invitations.partials.animated-ornaments', ['type' => 'garden-full'])
+                        @include('invitations.partials.animated-ornaments', ['type' => 'garden-full', 'template' => $animationTemplateValue])
                     @endif
                     <div class="{{ $cardBaseClass }} p-7 {{ $isAnimated ? 'mx-3 rounded-t-[3.2rem]' : '' }}" style="border: 1px solid color-mix(in srgb, var(--color-accent) 36%, transparent);">
                         @if ($content['monogram'])
@@ -344,7 +362,7 @@
                         @endif
                         @if ($isAnimated)
                             <div data-anim="fade-up" data-anim-delay="100">
-                                @include('invitations.partials.animated-ornaments', ['type' => 'divider', 'tone' => 'accent'])
+                                @include('invitations.partials.animated-ornaments', ['type' => 'divider', 'tone' => 'accent', 'template' => $animationTemplateValue])
                             </div>
                         @endif
                         @if ($content['quote'])
@@ -370,14 +388,15 @@
                         @if ($bgMedia)
                             <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $bgStyle }}" aria-hidden="true"></div>
                         @endif
-                        @include('invitations.partials.animated-ornaments', ['type' => 'garden-full'])
+                        @include('invitations.partials.animated-ornaments', ['type' => 'garden-full', 'template' => $animationTemplateValue])
                     @endif
                     <div class="{{ $cardBaseClass }} p-7 {{ $isAnimated ? 'mx-3 rounded-t-[3.2rem]' : '' }}">
                         <p class="text-[11px] font-semibold uppercase tracking-[0.24em] theme-muted-text" data-anim="fade-down">Mempelai Pria</p>
                         @if ($groomMedia)
                             @if ($isAnimated)
-                                <div class="inv-arch-frame mx-auto mt-5" data-anim="zoom-in" data-anim-delay="100">
-                                    <div class="overflow-hidden rounded-t-[124px] rounded-b-xl">
+                                <div class="{{ $portraitFrameClass }} mx-auto mt-6" data-anim="zoom-in" data-anim-delay="100">
+                                    @include('invitations.partials.animated-ornaments', ['type' => 'frame-topper', 'template' => $animationTemplateValue])
+                                    <div class="overflow-hidden {{ $portraitClipClass }}">
                                         <img
                                             src="{{ $groomMedia->thumbnailUrl() }}"
                                             srcset="{{ $groomMedia->thumbnailUrl() }} 768w, {{ $groomMedia->url() }} 1600w"
@@ -401,7 +420,7 @@
                         @endif
                         @if ($isAnimated)
                             <div class="mt-3" data-anim="fade-up" data-anim-delay="200">
-                                @include('invitations.partials.animated-ornaments', ['type' => 'divider', 'tone' => 'accent'])
+                                @include('invitations.partials.animated-ornaments', ['type' => 'divider', 'tone' => 'accent', 'template' => $animationTemplateValue])
                             </div>
                         @endif
                         <h2 class="mt-4 font-heading text-2xl sm:text-3xl font-bold theme-primary-text" data-anim="title-reveal" data-anim-delay="300">{{ $content['groom_full_name'] ?: $event->groom_name }}</h2>
@@ -413,12 +432,15 @@
                                 href="https://instagram.com/{{ $content['groom_instagram'] }}"
                                 target="_blank"
                                 rel="noopener"
-                                class="mt-4 inline-flex items-center rounded-full border px-4 py-1.5 text-xs font-semibold theme-primary-text"
+                                class="mt-4 inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold theme-primary-text"
                                 style="border-color: color-mix(in srgb, var(--color-primary) 35%, transparent);"
                                 data-anim="fade-up"
                                 data-anim-delay="540"
                             >
-                                {{ '@' . $content['groom_instagram'] }}
+                                @if ($isAnimated && $animationTemplateValue === 'retro-pastel-pop')
+                                    <span aria-hidden="true">&hearts;</span>
+                                @endif
+                                <span>{{ '@' . $content['groom_instagram'] }}</span>
                             </a>
                         @endif
                     </div>
@@ -431,14 +453,15 @@
                         @if ($bgMedia)
                             <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $bgStyle }}" aria-hidden="true"></div>
                         @endif
-                        @include('invitations.partials.animated-ornaments', ['type' => 'garden-full'])
+                        @include('invitations.partials.animated-ornaments', ['type' => 'garden-full', 'template' => $animationTemplateValue])
                     @endif
                     <div class="{{ $cardBaseClass }} p-7 {{ $isAnimated ? 'mx-3 rounded-t-[3.2rem]' : '' }}">
                         <p class="text-[11px] font-semibold uppercase tracking-[0.24em] theme-muted-text" data-anim="fade-down">Mempelai Wanita</p>
                         @if ($brideMedia)
                             @if ($isAnimated)
-                                <div class="inv-arch-frame mx-auto mt-5" data-anim="zoom-in" data-anim-delay="100">
-                                    <div class="overflow-hidden rounded-t-[124px] rounded-b-xl">
+                                <div class="{{ $portraitFrameClass }} mx-auto mt-6" data-anim="zoom-in" data-anim-delay="100">
+                                    @include('invitations.partials.animated-ornaments', ['type' => 'frame-topper', 'template' => $animationTemplateValue])
+                                    <div class="overflow-hidden {{ $portraitClipClass }}">
                                         <img
                                             src="{{ $brideMedia->thumbnailUrl() }}"
                                             srcset="{{ $brideMedia->thumbnailUrl() }} 768w, {{ $brideMedia->url() }} 1600w"
@@ -462,7 +485,7 @@
                         @endif
                         @if ($isAnimated)
                             <div class="mt-3" data-anim="fade-up" data-anim-delay="200">
-                                @include('invitations.partials.animated-ornaments', ['type' => 'divider', 'tone' => 'accent'])
+                                @include('invitations.partials.animated-ornaments', ['type' => 'divider', 'tone' => 'accent', 'template' => $animationTemplateValue])
                             </div>
                         @endif
                         <h2 class="mt-4 font-heading text-2xl sm:text-3xl font-bold theme-primary-text" data-anim="title-reveal" data-anim-delay="300">{{ $content['bride_full_name'] ?: $event->bride_name }}</h2>
@@ -474,12 +497,15 @@
                                 href="https://instagram.com/{{ $content['bride_instagram'] }}"
                                 target="_blank"
                                 rel="noopener"
-                                class="mt-4 inline-flex items-center rounded-full border px-4 py-1.5 text-xs font-semibold theme-primary-text"
+                                class="mt-4 inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold theme-primary-text"
                                 style="border-color: color-mix(in srgb, var(--color-primary) 35%, transparent);"
                                 data-anim="fade-up"
                                 data-anim-delay="540"
                             >
-                                {{ '@' . $content['bride_instagram'] }}
+                                @if ($isAnimated && $animationTemplateValue === 'retro-pastel-pop')
+                                    <span aria-hidden="true">&hearts;</span>
+                                @endif
+                                <span>{{ '@' . $content['bride_instagram'] }}</span>
                             </a>
                         @endif
                     </div>
@@ -492,19 +518,19 @@
                         @if ($bgMedia)
                             <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $bgStyle }}" aria-hidden="true"></div>
                         @endif
-                        @include('invitations.partials.animated-ornaments', ['type' => 'garden-full'])
+                        @include('invitations.partials.animated-ornaments', ['type' => 'garden-full', 'template' => $animationTemplateValue])
                     @endif
                     <div class="{{ $cardBaseClass }} p-6 {{ $isAnimated ? 'mx-3 rounded-t-[3rem]' : '' }}">
                         <p class="text-[11px] font-semibold uppercase tracking-[0.22em] theme-muted-text" data-anim="fade-down">Menghitung Hari</p>
                         <h2 class="mt-1 font-heading text-2xl font-bold theme-primary-text" data-anim="title-reveal" data-anim-delay="100">Menuju Hari Bahagia</h2>
                         @if ($isAnimated)
                             <div data-anim="fade-up" data-anim-delay="100">
-                                @include('invitations.partials.animated-ornaments', ['type' => 'divider', 'tone' => 'accent'])
+                                @include('invitations.partials.animated-ornaments', ['type' => 'divider', 'tone' => 'accent', 'template' => $animationTemplateValue])
                             </div>
                         @endif
                         <p class="mt-1 text-xs theme-muted-text" data-anim="fade-up" data-anim-delay="200">Zona waktu Asia/Jakarta (WIB)</p>
 
-                        <div class="mt-5 grid grid-cols-4 gap-2">
+                        <div class="mt-5 grid {{ ($isAnimated && $animationTemplateValue === 'coquette-sketch') ? 'grid-cols-2 gap-3' : 'grid-cols-4 gap-2' }}">
                             <div class="rounded-xl p-3" style="background-color: var(--color-bg);" data-anim="flip-up" data-anim-delay="200">
                                 <span class="block font-heading text-2xl font-bold theme-primary-text" x-text="countdown.days">0</span>
                                 <span class="text-[11px] theme-muted-text">Hari</span>
@@ -550,14 +576,14 @@
                         @if ($bgMedia)
                             <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $bgStyle }}" aria-hidden="true"></div>
                         @endif
-                        @include('invitations.partials.animated-ornaments', ['type' => 'garden-soft'])
+                        @include('invitations.partials.animated-ornaments', ['type' => 'garden-soft', 'template' => $animationTemplateValue])
                     @endif
                     <div class="my-auto w-full {{ $isAnimated ? 'relative z-20' : '' }}">
                         <div class="mb-6 text-center" data-anim="fade-down">
                             <p class="text-[11px] font-semibold uppercase tracking-[0.22em] theme-muted-text">Rangkaian Acara</p>
                             <h2 class="mt-1 font-heading text-2xl font-bold theme-primary-text">Waktu &amp; Lokasi</h2>
                             @if ($isAnimated)
-                                @include('invitations.partials.animated-ornaments', ['type' => 'divider', 'tone' => $ornamentTone])
+                                @include('invitations.partials.animated-ornaments', ['type' => 'divider', 'tone' => $ornamentTone, 'template' => $animationTemplateValue])
                             @endif
                         </div>
 
@@ -608,7 +634,7 @@
                         @if ($bgMedia)
                             <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $bgStyle }}" aria-hidden="true"></div>
                         @endif
-                        @include('invitations.partials.animated-ornaments', ['type' => 'garden-soft'])
+                        @include('invitations.partials.animated-ornaments', ['type' => 'garden-soft', 'template' => $animationTemplateValue])
                     @endif
                     <div class="{{ $cardBaseClass }} p-6" data-anim="fade-up" data-anim-delay="100">
                         <div class="text-center">
@@ -777,7 +803,7 @@
                         @if ($bgMedia)
                             <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $bgStyle }}" aria-hidden="true"></div>
                         @endif
-                        @include('invitations.partials.animated-ornaments', ['type' => 'garden-soft'])
+                        @include('invitations.partials.animated-ornaments', ['type' => 'garden-soft', 'template' => $animationTemplateValue])
                     @endif
                     <div class="my-auto w-full {{ $isAnimated ? 'relative z-20' : '' }}">
                         <div class="mb-5 text-center" data-anim="fade-down">
@@ -822,7 +848,7 @@
                         @if ($bgMedia)
                             <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $bgStyle }}" aria-hidden="true"></div>
                         @endif
-                        @include('invitations.partials.animated-ornaments', ['type' => 'garden-soft'])
+                        @include('invitations.partials.animated-ornaments', ['type' => 'garden-soft', 'template' => $animationTemplateValue])
                     @endif
                     <div class="my-auto w-full {{ $isAnimated ? 'relative z-20' : '' }}">
                         @if (count($content['stories']) > 0)
@@ -888,7 +914,7 @@
                         @if ($bgMedia)
                             <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $bgStyle }}" aria-hidden="true"></div>
                         @endif
-                        @include('invitations.partials.animated-ornaments', ['type' => 'garden-soft'])
+                        @include('invitations.partials.animated-ornaments', ['type' => 'garden-soft', 'template' => $animationTemplateValue])
                     @endif
                     <div class="my-auto w-full {{ $isAnimated ? 'relative z-20' : '' }}">
                         <div class="mb-5" data-anim="fade-down">
@@ -938,12 +964,12 @@
                         @if ($bgMedia)
                             <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $bgStyle }}" aria-hidden="true"></div>
                         @endif
-                        @include('invitations.partials.animated-ornaments', ['type' => 'garden-full'])
+                        @include('invitations.partials.animated-ornaments', ['type' => 'garden-full', 'template' => $animationTemplateValue])
                     @endif
                     <div class="{{ $cardBaseClass }} p-7 {{ $isAnimated ? 'mx-3 rounded-t-[3.2rem]' : '' }}">
                         @if ($isAnimated)
                             <div data-anim="fade-down">
-                                @include('invitations.partials.animated-ornaments', ['type' => 'divider', 'tone' => 'accent'])
+                                @include('invitations.partials.animated-ornaments', ['type' => 'divider', 'tone' => 'accent', 'template' => $animationTemplateValue])
                             </div>
                         @endif
                         <p class="text-xs leading-relaxed theme-muted-text" data-anim="fade-up" data-anim-delay="100">{{ $content['closing_text'] }}</p>

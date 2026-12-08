@@ -7,7 +7,7 @@
 }
 
 /* ==========================================================================
-   Undangan Mode Animasi — "Rame & Hidup ala Katsudoto"
+   Undangan Mode Animasi — Multi-Template Premium Motion & Ornaments
    Seluruh efek di bawah hanya aktif saat root memiliki kelas `.inv-animated`
    sehingga Mode Standard tetap 100% bersih & ringan.
    ========================================================================== */
@@ -596,7 +596,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   Katsudoto-Style Ornate Scalloped Botanical Portrait Frame
+   Template-Specific Photo Frames (Arch, Coquette Bow, Rococo Mirror, Postage Stamp)
    -------------------------------------------------------------------------- */
 .inv-arch-frame {
     position: relative;
@@ -621,6 +621,148 @@
     border-radius: 138px 138px 1.65rem 1.65rem;
     border: 1.5px dashed color-mix(in srgb, var(--color-accent) 75%, var(--color-primary));
     pointer-events: none;
+}
+
+.inv-coquette-frame {
+    position: relative;
+    display: inline-block;
+    padding: 10px;
+    border-radius: 130px 130px 1.35rem 1.35rem;
+    border: 2px solid var(--color-primary);
+    background-color: #fffdf9;
+    box-shadow:
+        0 0 0 5px #fffdf9,
+        0 0 0 6.5px color-mix(in srgb, var(--color-primary) 42%, transparent),
+        0 16px 32px -12px rgba(72, 24, 24, 0.24);
+}
+
+.inv-rococo-frame {
+    position: relative;
+    display: inline-block;
+    padding: 10px;
+    border-radius: 136px 136px 2.25rem 2.25rem;
+    border: 3px solid var(--color-accent);
+    background: linear-gradient(
+        160deg,
+        color-mix(in srgb, var(--color-accent) 36%, #fffdf8),
+        #ffffff 48%,
+        color-mix(in srgb, var(--color-accent) 26%, #f6f7f3)
+    );
+    box-shadow:
+        0 0 0 3px color-mix(in srgb, var(--color-primary) 26%, transparent),
+        0 20px 40px -12px rgba(36, 52, 40, 0.28),
+        inset 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+.inv-stamp-frame {
+    position: relative;
+    display: inline-block;
+    padding: 12px;
+    border-radius: 0.5rem;
+    background:
+        radial-gradient(circle at 0 0, transparent 5px, #fffdf6 5.5px) top left / 14px 14px,
+        #fffdf6;
+    border: 2px dashed color-mix(in srgb, var(--color-primary) 55%, var(--color-accent));
+    box-shadow:
+        0 14px 30px -10px color-mix(in srgb, var(--color-primary) 30%, transparent),
+        0 0 0 4px #fffdf6;
+}
+
+.inv-tpl-retro-pastel-pop .inv-card-elevated {
+    border: 2px solid color-mix(in srgb, var(--color-primary) 42%, var(--color-accent));
+    box-shadow:
+        0 16px 36px -12px color-mix(in srgb, var(--color-primary) 24%, transparent),
+        4px 4px 0 0 color-mix(in srgb, var(--color-accent) 45%, transparent);
+}
+
+.inv-tpl-coquette-sketch .inv-card-elevated {
+    border: 1.5px solid color-mix(in srgb, var(--color-primary) 32%, #8c6d5c);
+    box-shadow:
+        0 0 0 4px color-mix(in srgb, var(--color-surface) 90%, transparent),
+        0 0 0 5px color-mix(in srgb, #8c6d5c 30%, transparent),
+        0 16px 32px -14px rgba(48, 22, 18, 0.22);
+}
+
+/* Gliding White Doves for Fairytale Chateau */
+@keyframes invDoveGlideA {
+    0% {
+        transform: translate3d(-14%, 22vh, 0) rotate(-6deg) scale(0.85);
+        opacity: 0;
+    }
+    12% {
+        opacity: 0.92;
+    }
+    50% {
+        transform: translate3d(52%, 12vh, 0) rotate(4deg) scale(1);
+        opacity: 0.92;
+    }
+    88% {
+        opacity: 0.85;
+    }
+    100% {
+        transform: translate3d(116%, 20vh, 0) rotate(-4deg) scale(0.82);
+        opacity: 0;
+    }
+}
+
+@keyframes invDoveGlideB {
+    0% {
+        transform: translate3d(114%, 34vh, 0) scaleX(-1) rotate(-5deg) scale(0.75);
+        opacity: 0;
+    }
+    14% {
+        opacity: 0.85;
+    }
+    55% {
+        transform: translate3d(44%, 24vh, 0) scaleX(-1) rotate(6deg) scale(0.9);
+        opacity: 0.88;
+    }
+    90% {
+        opacity: 0.78;
+    }
+    100% {
+        transform: translate3d(-16%, 16vh, 0) scaleX(-1) rotate(-4deg) scale(0.72);
+        opacity: 0;
+    }
+}
+
+@keyframes invStarPop {
+    0%, 100% {
+        transform: scale(0.65) rotate(0deg);
+        opacity: 0.45;
+    }
+    50% {
+        transform: scale(1.22) rotate(22deg);
+        opacity: 0.98;
+    }
+}
+
+.inv-dove {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 48px;
+    height: 36px;
+    pointer-events: none;
+    will-change: transform, opacity;
+    filter: drop-shadow(0 4px 8px rgba(36, 52, 40, 0.22));
+}
+
+.inv-dove-a {
+    animation: invDoveGlideA 17s ease-in-out infinite;
+    animation-delay: -3s;
+}
+
+.inv-dove-b {
+    animation: invDoveGlideB 20s ease-in-out infinite;
+    animation-delay: -11s;
+}
+
+.inv-pop-star {
+    position: absolute;
+    pointer-events: none;
+    animation: invStarPop var(--star-dur, 3.6s) ease-in-out infinite;
+    will-change: transform, opacity;
 }
 
 .inv-arch-photo {
@@ -720,6 +862,8 @@
     .inv-butterfly,
     .inv-wing-left,
     .inv-wing-right,
+    .inv-dove,
+    .inv-pop-star,
     .inv-preview-petal,
     .inv-btn-shimmer::after,
     .inv-vinyl-spin,

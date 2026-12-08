@@ -19,7 +19,7 @@ enum InvitationMode: string
     {
         return match ($this) {
             self::Standard => 'Tampilan bersih 1 halaman penuh per layar tanpa ornamen atau efek gerak tambahan.',
-            self::Animated => 'Animasi masuk bertahap ala Katsudoto, ornamen flora & bingkai arch bergoyang halus, kelopak cahaya melayang, dan tombol musik vinyl berputar.',
+            self::Animated => 'Animasi masuk bertahap per halaman, ornamen & bingkai bergerak sesuai template pilihan, efek partikel melayang, dan tombol musik vinyl berputar.',
         };
     }
 }

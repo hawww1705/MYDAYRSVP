@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\AnimationTemplate;
 use App\Enums\InvitationMode;
 use App\Enums\MediaCollection;
 use App\Models\Event;
@@ -310,11 +311,11 @@ test('invalid theme color tokens such as dash fall back to readable default surf
         ->assertDontSee('--color-surface: -;', false);
 });
 
-test('event supports switching between standard and animated invitation mode across form, editor, and public page', function () {
+test('event supports switching between standard and animated invitation mode with 4 animation templates and clean branding', function () {
     $org = Organization::factory()->create();
     $admin = User::factory()->forOrganization($org)->create();
 
-    // 1. Buat event baru langsung dalam mode Animasi melalui form event
+    // 1. Buat event baru langsung dalam mode Animasi + template Retro Pastel Pop melalui form event
     $this->actingAs($admin)
         ->post(route('events.store'), [
             'name' => 'Pernikahan Vino & Ivelle',
@@ -324,15 +325,17 @@ test('event supports switching between standard and animated invitation mode acr
             'event_date' => now()->addWeeks(4)->format('Y-m-d\TH:i'),
             'pax_rule' => 'max_allocation',
             'invitation_mode' => InvitationMode::Animated->value,
+            'animation_template' => AnimationTemplate::RetroPastelPop->value,
             'is_published' => true,
         ])
         ->assertRedirect();
 
     $event = Event::withoutGlobalScopes()->where('slug', 'vino-ivelle-animasi')->firstOrFail();
     expect($event->invitation_mode)->toBe(InvitationMode::Animated)
+        ->and($event->animation_template)->toBe(AnimationTemplate::RetroPastelPop)
         ->and($event->isAnimatedInvitation())->toBeTrue();
 
-    // Tambahkan foto mempelai agar bingkai arch teruji
+    // Tambahkan foto mempelai agar bingkai perangko / arch teruji
     Media::withoutGlobalScopes()->create([
         'organization_id' => $org->id,
         'event_id' => $event->id,
@@ -345,35 +348,64 @@ test('event supports switching between standard and animated invitation mode acr
         'sort_order' => 1,
     ]);
 
-    // 2. Halaman publik mode Animasi menampilkan efek Katsudoto + tetap snap 1 halaman per layar
+    // 2. Halaman publik mode Animasi memuat template Retro Pastel Pop (bingkai perangko + aset folder retro-pastel-pop)
     $this->get('/i/vino-ivelle-animasi')
         ->assertOk()
         ->assertSee('data-invitation-mode="animated"', false)
-        ->assertSee('inv-animated', false)
+        ->assertSee('data-animation-template="retro-pastel-pop"', false)
+        ->assertSee('inv-animated inv-tpl-retro-pastel-pop', false)
+        ->assertSee('images/templates/retro-pastel-pop/side-left.webp', false)
+        ->assertSee('images/templates/retro-pastel-pop/bottom-scene.webp', false)
+        ->assertSee('images/templates/retro-pastel-pop/top-ornament.webp', false)
+        ->assertSee('inv-stamp-frame', false)
         ->assertSee('inv-bg-kenburns', false)
         ->assertSee('inv-curtain-left', false)
-        ->assertSee('side-garland.webp', false)
-        ->assertSee('bottom-bouquet.webp', false)
-        ->assertSee('top-vines.webp', false)
-        ->assertSee('inv-butterfly', false)
         ->assertSee('inv-petal', false)
-        ->assertSee('inv-arch-frame', false)
         ->assertSee('inv-btn-shimmer', false)
         ->assertSee('inv-vinyl-disc', false)
         ->assertSee('setupSectionAnimations()', false)
-        ->assertSee('min-h-full min-h-dvh w-full snap-start snap-always', false);
+        ->assertSee('min-h-full min-h-dvh w-full snap-start snap-always', false)
+        ->assertDontSee('Katsudoto')
+        ->assertDontSee('katsudoto');
 
-    // 3. Editor Tema menampilkan pilihan Standard vs Animasi dan bisa berpindah kembali ke Standard
+    // 3. Editor Tema menampilkan 4 template animasi & bebas dari label merek eksternal
     $this->actingAs($admin)
         ->get(route('events.editor.show', ['event' => $event, 'panel' => 'theme']))
         ->assertOk()
         ->assertSee('Undangan Standard')
-        ->assertSee('Undangan Animasi');
+        ->assertSee('Undangan Animasi')
+        ->assertSee('Pilihan Template Animasi')
+        ->assertSee('Vintage Garden')
+        ->assertSee('Coquette Sketch')
+        ->assertSee('Fairytale Chateau')
+        ->assertSee('Retro Pastel Pop')
+        ->assertDontSee('Katsudoto')
+        ->assertDontSee('katsudoto');
 
+    // 4. Pindah ke template Fairytale Chateau (bingkai rococo + merpati putih)
+    $this->actingAs($admin)
+        ->patch(route('events.editor.theme', $event), [
+            'theme_id' => null,
+            'invitation_mode' => InvitationMode::Animated->value,
+            'animation_template' => AnimationTemplate::FairytaleChateau->value,
+        ])
+        ->assertRedirect();
+
+    expect($event->fresh()->animation_template)->toBe(AnimationTemplate::FairytaleChateau);
+
+    $this->get('/i/vino-ivelle-animasi')
+        ->assertOk()
+        ->assertSee('data-animation-template="fairytale-chateau"', false)
+        ->assertSee('inv-rococo-frame', false)
+        ->assertSee('inv-dove', false)
+        ->assertSee('images/templates/fairytale-chateau/bottom-scene.webp', false);
+
+    // 5. Pindah kembali ke Mode Standard tetap bersih tanpa ornamen/partikel/vinyl mode animasi
     $this->actingAs($admin)
         ->patch(route('events.editor.theme', $event), [
             'theme_id' => null,
             'invitation_mode' => InvitationMode::Standard->value,
+            'animation_template' => AnimationTemplate::VintageGarden->value,
             'theme_tokens' => [
                 '--color-primary' => '#8C6239',
             ],
@@ -382,7 +414,6 @@ test('event supports switching between standard and animated invitation mode acr
 
     expect($event->fresh()->invitation_mode)->toBe(InvitationMode::Standard);
 
-    // 4. Halaman publik mode Standard tetap bersih tanpa ornamen/partikel/vinyl mode animasi
     $this->get('/i/vino-ivelle-animasi')
         ->assertOk()
         ->assertSee('data-invitation-mode="standard"', false)
@@ -393,10 +424,11 @@ test('event supports switching between standard and animated invitation mode acr
         ->assertDontSee('inv-butterfly', false)
         ->assertDontSee('inv-vinyl-disc', false);
 
-    // 5. Nilai invitation_mode tidak valid ditolak validasi
+    // 6. Nilai invitation_mode dan animation_template tidak valid ditolak validasi
     $this->actingAs($admin)
         ->patch(route('events.editor.theme', $event), [
             'invitation_mode' => 'invalid-mode',
+            'animation_template' => 'non-existent-template',
         ])
-        ->assertSessionHasErrors('invitation_mode');
+        ->assertSessionHasErrors(['invitation_mode', 'animation_template']);
 });

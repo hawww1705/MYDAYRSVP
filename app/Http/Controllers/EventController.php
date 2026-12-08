@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AnimationTemplate;
 use App\Enums\InvitationMode;
 use App\Enums\PaxRule;
 use App\Enums\RsvpStatus;
@@ -76,6 +77,7 @@ class EventController extends Controller
             'themes' => $themes,
             'paxRules' => PaxRule::cases(),
             'invitationModes' => InvitationMode::cases(),
+            'animationTemplates' => AnimationTemplate::cases(),
         ]);
     }
 
@@ -130,6 +132,7 @@ class EventController extends Controller
             'themes' => $themes,
             'paxRules' => PaxRule::cases(),
             'invitationModes' => InvitationMode::cases(),
+            'animationTemplates' => AnimationTemplate::cases(),
         ]);
     }
 

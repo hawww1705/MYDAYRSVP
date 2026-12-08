@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\AnimationTemplate;
 use App\Enums\InvitationMode;
 use App\Enums\PaxRule;
 use App\Models\Event;
@@ -27,6 +28,7 @@ class StoreEventRequest extends FormRequest
             'slug' => Str::slug((string) $rawSlug),
             'organization_id' => $this->resolveOrganizationId(),
             'invitation_mode' => $this->input('invitation_mode') ?: InvitationMode::Standard->value,
+            'animation_template' => $this->input('animation_template') ?: AnimationTemplate::VintageGarden->value,
             'is_published' => $this->boolean('is_published'),
             'allow_rsvp_without_code' => $this->boolean('allow_rsvp_without_code'),
             'wish_moderation' => $this->boolean('wish_moderation'),
@@ -80,6 +82,7 @@ class StoreEventRequest extends FormRequest
             'rsvp_deadline' => ['nullable', 'date', 'before_or_equal:event_date'],
             'pax_rule' => ['required', Rule::enum(PaxRule::class)],
             'invitation_mode' => ['required', Rule::enum(InvitationMode::class)],
+            'animation_template' => ['required', Rule::enum(AnimationTemplate::class)],
             'allow_rsvp_without_code' => ['boolean'],
             'wish_moderation' => ['boolean'],
             'is_published' => ['boolean'],

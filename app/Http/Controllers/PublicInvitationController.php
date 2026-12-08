@@ -135,6 +135,7 @@ class PublicInvitationController extends Controller
             'isAdminPreview' => $isAdminPreview,
             'invitationMode' => $event->invitationModeValue(),
             'isAnimated' => $event->isAnimatedInvitation(),
+            'animationTemplate' => $event->resolvedAnimationTemplate(),
         ]);
     }
 

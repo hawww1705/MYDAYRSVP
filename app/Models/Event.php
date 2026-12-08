@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AnimationTemplate;
 use App\Enums\InvitationMode;
 use App\Enums\PaxRule;
 use App\Models\Concerns\BelongsToOrganization;
@@ -26,6 +27,7 @@ class Event extends Model
         'organization_id',
         'theme_id',
         'invitation_mode',
+        'animation_template',
         'name',
         'groom_name',
         'bride_name',
@@ -64,6 +66,7 @@ class Event extends Model
             'rsvp_deadline' => 'datetime',
             'pax_rule' => PaxRule::class,
             'invitation_mode' => InvitationMode::class,
+            'animation_template' => AnimationTemplate::class,
             'allow_rsvp_without_code' => 'boolean',
             'wish_moderation' => 'boolean',
             'is_published' => 'boolean',
@@ -321,6 +324,16 @@ class Event extends Model
     public function invitationModeValue(): string
     {
         return ($this->invitation_mode ?? InvitationMode::Standard)->value;
+    }
+
+    public function resolvedAnimationTemplate(): AnimationTemplate
+    {
+        return $this->animation_template ?? AnimationTemplate::VintageGarden;
+    }
+
+    public function animationTemplateValue(): string
+    {
+        return $this->resolvedAnimationTemplate()->value;
     }
 
     public function isRsvpDeadlinePassed(?CarbonInterface $now = null): bool

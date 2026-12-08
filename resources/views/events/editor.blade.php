@@ -12,6 +12,8 @@
             sectionsData: @js($sections),
             initialThemeId: @js($event->theme_id),
             initialInvitationMode: @js($event->invitationModeValue()),
+            initialAnimationTemplate: @js($event->animationTemplateValue()),
+            animationTemplatesList: @js($animationTemplates),
             initialTokens: @js($resolvedTokens),
             themesList: @js($themes->map(fn ($t) => ['id' => $t->id, 'name' => $t->name, 'tokens' => $t->default_tokens, 'is_preset' => $t->is_preset])->values()),
             reorderUrl: @js(route('events.media.reorder', $event)),
@@ -504,7 +506,7 @@
                                 <div class="flex items-center justify-between gap-2">
                                     <span class="text-xs font-bold text-slate-900">{{ $mode->label() }}</span>
                                     @if ($mode->value === 'animated')
-                                        <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">Katsudoto FX</span>
+                                        <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">Premium FX</span>
                                     @endif
                                 </div>
                                 <p class="mt-1 text-[11px] leading-relaxed text-slate-500">{{ $mode->description() }}</p>
@@ -513,23 +515,79 @@
                     </div>
                 </div>
 
-                <!-- Pilihan 5 Preset + Tema Organisasi -->
-                <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                    <template x-for="preset in themesList" :key="preset.id">
-                        <button
-                            type="button"
-                            @click="selectPreset(preset)"
-                            :class="Number(selectedThemeId) === Number(preset.id) ? 'border-indigo-600 bg-indigo-50/60 ring-1 ring-indigo-600' : 'border-slate-200 bg-white hover:bg-slate-50'"
-                            class="rounded-xl border p-3 text-left transition"
-                        >
-                            <div class="flex -space-x-1">
-                                <span class="h-4 w-4 rounded-full border border-white" :style="'background:' + (preset.tokens['--color-bg'] || '#fff')"></span>
-                                <span class="h-4 w-4 rounded-full border border-white" :style="'background:' + (preset.tokens['--color-primary'] || '#8C6239')"></span>
-                                <span class="h-4 w-4 rounded-full border border-white" :style="'background:' + (preset.tokens['--color-accent'] || '#C9A27E')"></span>
-                            </div>
-                            <p class="mt-2 truncate text-xs font-bold text-slate-900" x-text="preset.name"></p>
-                        </button>
-                    </template>
+                <!-- Pilihan 5 Preset Warna (Hanya tampil pada Mode Standard) -->
+                <div x-show="invitationMode === 'standard'" class="space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Preset Tema Warna (Standard)</span>
+                        <span class="text-[11px] text-slate-400">Pilih palet bawaan atau tema EO</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                        <template x-for="preset in themesList" :key="preset.id">
+                            <button
+                                type="button"
+                                @click="selectPreset(preset)"
+                                :class="Number(selectedThemeId) === Number(preset.id) ? 'border-indigo-600 bg-indigo-50/60 ring-1 ring-indigo-600' : 'border-slate-200 bg-white hover:bg-slate-50'"
+                                class="rounded-xl border p-3 text-left transition"
+                            >
+                                <div class="flex -space-x-1">
+                                    <span class="h-4 w-4 rounded-full border border-white" :style="'background:' + (preset.tokens['--color-bg'] || '#fff')"></span>
+                                    <span class="h-4 w-4 rounded-full border border-white" :style="'background:' + (preset.tokens['--color-primary'] || '#8C6239')"></span>
+                                    <span class="h-4 w-4 rounded-full border border-white" :style="'background:' + (preset.tokens['--color-accent'] || '#C9A27E')"></span>
+                                </div>
+                                <p class="mt-2 truncate text-xs font-bold text-slate-900" x-text="preset.name"></p>
+                            </button>
+                        </template>
+                    </div>
+                </div>
+
+                <!-- Pilihan 4 Template Animasi (Otomatis tampil saat Mode Undangan Animasi dipilih) -->
+                <div x-cloak x-show="invitationMode === 'animated'" class="space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-700">Pilihan Template Animasi</span>
+                        <span class="text-[11px] text-slate-500">Klik template untuk menerapkan ilustrasi, bingkai &amp; palet warnanya</span>
+                    </div>
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <template x-for="tpl in animationTemplatesList" :key="tpl.value">
+                            <button
+                                type="button"
+                                @click="selectAnimationTemplate(tpl)"
+                                :class="animationTemplate === tpl.value
+                                    ? 'border-indigo-600 bg-indigo-50/60 ring-1 ring-indigo-600 shadow-xs'
+                                    : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70'"
+                                class="group overflow-hidden rounded-2xl border text-left transition"
+                            >
+                                <div
+                                    class="relative h-24 w-full overflow-hidden border-b border-slate-100"
+                                    :style="'background-color:' + tpl.swatches[0]"
+                                >
+                                    <img :src="tpl.assets.side" alt="" class="pointer-events-none absolute inset-y-0 -left-2 h-full w-auto max-w-none opacity-85" />
+                                    <div class="pointer-events-none absolute inset-y-0 -right-2 h-full -scale-x-100">
+                                        <img :src="tpl.assets.side" alt="" class="h-full w-auto max-w-none opacity-85" />
+                                    </div>
+                                    <img :src="tpl.assets.top" alt="" class="pointer-events-none absolute inset-x-0 top-0 max-h-12 w-full object-contain object-top opacity-95" />
+                                    <img :src="tpl.assets.bottom" alt="" class="pointer-events-none absolute inset-x-0 bottom-0 max-h-14 w-full object-contain object-bottom opacity-95" />
+                                    <div class="relative z-10 flex h-full flex-col items-center justify-center px-3 text-center">
+                                        <span
+                                            class="rounded-full bg-white/85 px-2.5 py-0.5 text-[10px] font-bold shadow-xs backdrop-blur-xs"
+                                            :style="'color:' + tpl.swatches[1]"
+                                            x-text="tpl.badge"
+                                        ></span>
+                                    </div>
+                                </div>
+                                <div class="p-3">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <p class="text-xs font-bold text-slate-900" x-text="tpl.label"></p>
+                                        <div class="flex -space-x-1">
+                                            <template x-for="(sw, sIdx) in tpl.swatches" :key="sIdx">
+                                                <span class="h-3.5 w-3.5 rounded-full border border-white shadow-2xs" :style="'background:' + sw"></span>
+                                            </template>
+                                        </div>
+                                    </div>
+                                    <p class="mt-1 text-[11px] leading-relaxed text-slate-500" x-text="tpl.description"></p>
+                                </div>
+                            </button>
+                        </template>
+                    </div>
                 </div>
 
                 <!-- Generator 3 Warna Dasar -->
@@ -627,6 +685,7 @@
                     @method('PATCH')
                     <input type="hidden" name="theme_id" :value="selectedThemeId || ''" />
                     <input type="hidden" name="invitation_mode" :value="invitationMode" />
+                    <input type="hidden" name="animation_template" :value="animationTemplate" />
                     <template x-for="(val, key) in tokens" :key="key">
                         <input type="hidden" :name="`theme_tokens[${key}]`" :value="val" />
                     </template>
@@ -651,7 +710,7 @@
                     <span
                         class="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
                         :class="invitationMode === 'animated' ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-700'"
-                        x-text="invitationMode === 'animated' ? 'Animasi' : 'Standard'"
+                        x-text="invitationMode === 'animated' ? ('Animasi · ' + activeAnimationTemplate().label) : 'Standard'"
                     ></span>
                 </div>
                 <div class="relative w-full max-w-[360px] overflow-hidden rounded-[2rem] border-[6px] border-slate-800 shadow-2xl" :style="previewCssVars()">
@@ -659,11 +718,12 @@
                         <div class="relative overflow-hidden px-5 py-12 text-center text-white" style="background: linear-gradient(var(--color-overlay), var(--color-overlay)), linear-gradient(135deg, var(--color-primary), var(--color-accent));">
                             <template x-if="invitationMode === 'animated'">
                                 <div class="pointer-events-none absolute inset-0 overflow-hidden">
-                                    <img src="{{ asset('images/animated/side-garland.webp') }}" alt="" class="inv-garland-img-l absolute inset-y-0 -left-2 h-full w-auto max-w-none opacity-90" />
+                                    <img :src="activeAnimationTemplate().assets.side" alt="" class="inv-garland-img-l absolute inset-y-0 -left-2 h-full w-auto max-w-none opacity-90" />
                                     <div class="absolute inset-y-0 -right-2 h-full -scale-x-100">
-                                        <img src="{{ asset('images/animated/side-garland.webp') }}" alt="" class="inv-garland-img-r h-full w-auto max-w-none opacity-90" />
+                                        <img :src="activeAnimationTemplate().assets.side" alt="" class="inv-garland-img-r h-full w-auto max-w-none opacity-90" />
                                     </div>
-                                    <img src="{{ asset('images/animated/top-vines.webp') }}" alt="" class="inv-vines-img absolute inset-x-0 -top-1 max-h-16 w-full object-contain object-top opacity-90" />
+                                    <img :src="activeAnimationTemplate().assets.top" alt="" class="inv-vines-img absolute inset-x-0 -top-1 max-h-16 w-full object-contain object-top opacity-95" />
+                                    <img :src="activeAnimationTemplate().assets.bottom" alt="" class="inv-bouquet-img absolute inset-x-0 -bottom-1 max-h-20 w-full object-contain object-bottom opacity-95" />
                                     <div class="absolute inset-3 rounded-t-[110px] rounded-b-2xl border border-white/35"></div>
                                     <span class="inv-preview-petal left-8 top-10"></span>
                                     <span class="inv-preview-petal right-10 top-16" style="animation-delay: 1.1s;"></span>
@@ -708,7 +768,7 @@
     </div>
 
     <script>
-        function eventEditor({ initialPanel, contentData, sectionsData, initialThemeId, initialInvitationMode, initialTokens, themesList, reorderUrl, saveOrgThemeUrl, csrfToken }) {
+        function eventEditor({ initialPanel, contentData, sectionsData, initialThemeId, initialInvitationMode, initialAnimationTemplate, animationTemplatesList, initialTokens, themesList, reorderUrl, saveOrgThemeUrl, csrfToken }) {
             return {
                 panel: initialPanel || 'content',
                 content: contentData,
@@ -718,6 +778,8 @@
                 sections: sectionsData || [],
                 selectedThemeId: initialThemeId,
                 invitationMode: initialInvitationMode || 'standard',
+                animationTemplate: initialAnimationTemplate || 'vintage-garden',
+                animationTemplatesList: animationTemplatesList || [],
                 tokens: { ...initialTokens },
                 themesList: themesList || [],
                 newOrgThemeName: '',
@@ -774,6 +836,19 @@
                 selectPreset(preset) {
                     this.selectedThemeId = preset.id;
                     this.tokens = { ...this.tokens, ...preset.tokens };
+                },
+
+                selectAnimationTemplate(tpl) {
+                    this.animationTemplate = tpl.value;
+                    if (tpl && tpl.tokens) {
+                        this.tokens = { ...this.tokens, ...tpl.tokens };
+                    }
+                },
+
+                activeAnimationTemplate() {
+                    return this.animationTemplatesList.find(t => t.value === this.animationTemplate)
+                        || this.animationTemplatesList[0]
+                        || { value: 'vintage-garden', label: 'Vintage Garden', assets: { side: '', top: '', bottom: '' } };
                 },
 
                 previewCssVars() {

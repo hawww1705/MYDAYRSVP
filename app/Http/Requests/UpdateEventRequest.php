@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\AnimationTemplate;
 use App\Enums\InvitationMode;
 use App\Enums\PaxRule;
 use App\Models\Event;
@@ -82,6 +83,7 @@ class UpdateEventRequest extends FormRequest
             'rsvp_deadline' => ['nullable', 'date', 'before_or_equal:event_date'],
             'pax_rule' => ['required', Rule::enum(PaxRule::class)],
             'invitation_mode' => ['sometimes', 'required', Rule::enum(InvitationMode::class)],
+            'animation_template' => ['sometimes', 'required', Rule::enum(AnimationTemplate::class)],
             'allow_rsvp_without_code' => ['boolean'],
             'wish_moderation' => ['boolean'],
             'is_published' => ['boolean'],

@@ -102,6 +102,16 @@ class Theme extends Model
                 'stack' => "'Lora', Georgia, serif",
                 'google' => 'Lora:ital,wght@0,400;0,600;0,700;1,400',
             ],
+            'Pinyon Script' => [
+                'label' => 'Pinyon Script (Kaligrafi Romantis)',
+                'stack' => "'Pinyon Script', Georgia, cursive",
+                'google' => 'Pinyon+Script',
+            ],
+            'Lily Script One' => [
+                'label' => 'Lily Script One (Kuas Retro)',
+                'stack' => "'Lily Script One', Georgia, cursive",
+                'google' => 'Lily+Script+One',
+            ],
             'Plus Jakarta Sans' => [
                 'label' => 'Plus Jakarta Sans (Sans Modern)',
                 'stack' => "'Plus Jakarta Sans', system-ui, sans-serif",

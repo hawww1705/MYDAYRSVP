@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\AnimationTemplate;
 use App\Enums\InvitationMode;
 use App\Enums\PaxRule;
 use App\Models\Event;
@@ -25,6 +26,7 @@ class EventFactory extends Factory
             'organization_id' => Organization::factory(),
             'theme_id' => null,
             'invitation_mode' => InvitationMode::Standard,
+            'animation_template' => AnimationTemplate::VintageGarden,
             'name' => $name,
             'groom_name' => $groom,
             'bride_name' => $bride,

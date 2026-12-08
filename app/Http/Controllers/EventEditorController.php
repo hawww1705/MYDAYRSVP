@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AnimationTemplate;
 use App\Enums\InvitationMode;
 use App\Enums\MediaCollection;
 use App\Models\Event;
@@ -49,6 +50,7 @@ class EventEditorController extends Controller
             'sections' => $event->resolvedSections(),
             'themes' => $themes,
             'invitationModes' => InvitationMode::cases(),
+            'animationTemplates' => AnimationTemplate::frontendList(),
             'fonts' => Theme::availableFonts(),
             'resolvedTokens' => $resolvedTokens,
             'contrastReport' => $paletteService->evaluateContrast($resolvedTokens),
@@ -193,6 +195,7 @@ class EventEditorController extends Controller
                 },
             ],
             'invitation_mode' => ['nullable', Rule::enum(InvitationMode::class)],
+            'animation_template' => ['nullable', Rule::enum(AnimationTemplate::class)],
             'theme_tokens' => ['nullable', 'array'],
             'theme_tokens.*' => ['nullable', 'string', 'max:150'],
         ]);
@@ -202,6 +205,7 @@ class EventEditorController extends Controller
         $event->update([
             'theme_id' => $validated['theme_id'] ?: null,
             'invitation_mode' => $validated['invitation_mode'] ?? $event->invitationModeValue(),
+            'animation_template' => $validated['animation_template'] ?? $event->animationTemplateValue(),
             'theme_tokens' => $tokens,
         ]);
 
