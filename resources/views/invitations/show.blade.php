@@ -278,11 +278,11 @@
                     <div class="relative z-20 pt-8" data-anim="fade-down">
                         <p class="text-[11px] font-semibold uppercase tracking-[0.28em] opacity-90 drop-shadow-xs">Undangan Pernikahan</p>
                         @if ($content['monogram'])
-                            <div class="relative mx-auto mt-4 flex h-16 min-w-[4.5rem] items-center justify-center px-3">
+                            <div class="relative mx-auto mt-4 inline-flex h-[4.5rem] w-[4.5rem] items-center justify-center">
                                 @if ($isAnimated)
                                     <span class="inv-monogram-halo pointer-events-none absolute inset-0 rounded-full border border-dashed border-white/55"></span>
                                 @endif
-                                <div class="flex h-14 min-w-[3.75rem] items-center justify-center whitespace-nowrap rounded-full border border-white/50 px-3 font-heading text-base font-bold {{ $isAnimated ? 'inv-float-gentle bg-white/15 backdrop-blur-xs shadow-lg' : '' }}">
+                                <div class="flex h-[3.75rem] w-[3.75rem] items-center justify-center whitespace-nowrap rounded-full border border-white/50 font-heading text-sm font-bold {{ $isAnimated ? 'inv-float-gentle bg-white/15 backdrop-blur-xs shadow-lg' : '' }}">
                                     {{ $content['monogram'] }}
                                 </div>
                             </div>
