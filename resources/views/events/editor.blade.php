@@ -13,6 +13,7 @@
             initialThemeId: @js($event->theme_id),
             initialInvitationMode: @js($event->invitationModeValue()),
             initialAnimationTemplate: @js($event->animationTemplateValue()),
+            initialAnimationSettings: @js($animationSettings),
             animationTemplatesList: @js($animationTemplates),
             initialTokens: @js($resolvedTokens),
             themesList: @js($themes->map(fn ($t) => ['id' => $t->id, 'name' => $t->name, 'tokens' => $t->default_tokens, 'is_preset' => $t->is_preset])->values()),
@@ -26,7 +27,7 @@
         <div class="flex gap-2 overflow-x-auto rounded-2xl border border-slate-200/80 bg-white p-2 shadow-xs">
             @foreach ([
                 'content' => 'Konten & Section',
-                'media' => 'Foto & Galeri (Drag Urut)',
+                'media' => 'Foto, Video Latar & Galeri',
                 'music' => 'Musik Latar (MP3)',
                 'gift' => 'Hadiah & QRIS',
                 'theme' => 'Tema, Warna & Pratinjau Mobile',
@@ -313,25 +314,36 @@
             <!-- Foto Utama: Cover, Mempelai Pria, Mempelai Wanita -->
             <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
                 @foreach ([
-                    'cover' => ['label' => 'Foto Sampul (Cover)', 'item' => $mediaGrouped['cover']],
-                    'groom' => ['label' => 'Foto Mempelai Pria', 'item' => $mediaGrouped['groom']],
-                    'bride' => ['label' => 'Foto Mempelai Wanita', 'item' => $mediaGrouped['bride']],
+                    'cover' => ['label' => 'Foto / Video Sampul (Cover)', 'item' => $mediaGrouped['cover'], 'acceptVideo' => true],
+                    'groom' => ['label' => 'Foto Mempelai Pria', 'item' => $mediaGrouped['groom'], 'acceptVideo' => false],
+                    'bride' => ['label' => 'Foto Mempelai Wanita', 'item' => $mediaGrouped['bride'], 'acceptVideo' => false],
                 ] as $colKey => $slot)
                     <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs space-y-3">
-                        <h3 class="text-sm font-bold text-slate-900">{{ $slot['label'] }}</h3>
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="text-sm font-bold text-slate-900">{{ $slot['label'] }}</h3>
+                            @if ($slot['acceptVideo'])
+                                <span class="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">Foto / Video</span>
+                            @endif
+                        </div>
                         @if ($slot['item'])
-                            <img src="{{ $slot['item']->thumbnailUrl() }}" alt="{{ $slot['label'] }}" class="h-44 w-full rounded-xl object-cover" />
+                            @if ($slot['item']->isVideo())
+                                <video autoplay muted loop playsinline controls class="h-44 w-full rounded-xl bg-black object-cover">
+                                    <source src="{{ $slot['item']->url() }}" type="{{ $slot['item']->mime_type ?: 'video/mp4' }}" />
+                                </video>
+                            @else
+                                <img src="{{ $slot['item']->thumbnailUrl() }}" alt="{{ $slot['label'] }}" class="h-44 w-full rounded-xl object-cover" />
+                            @endif
                         @else
                             <div class="flex h-44 items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 text-xs text-slate-400">
-                                Belum ada gambar
+                                Belum ada media
                             </div>
                         @endif
                         <form method="POST" action="{{ route('events.media.store', $event) }}" enctype="multipart/form-data" @submit.prevent="submitImageUpload($event)" class="space-y-2">
                             @csrf
                             <input type="hidden" name="collection" value="{{ $colKey }}" />
-                            <input type="file" name="file" accept=".jpg,.jpeg,.png,.webp" required class="block w-full text-xs text-slate-600" />
+                            <input type="file" name="file" accept="{{ $slot['acceptVideo'] ? '.jpg,.jpeg,.png,.webp,.mp4,.webm' : '.jpg,.jpeg,.png,.webp' }}" required class="block w-full text-xs text-slate-600" />
                             <button type="submit" class="w-full rounded-xl bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">
-                                Unggah &amp; Kompres WebP
+                                {{ $slot['acceptVideo'] ? 'Unggah Gambar / Video' : 'Unggah & Kompres WebP' }}
                             </button>
                         </form>
                     </div>
@@ -387,10 +399,14 @@
                 @endif
             </div>
 
-            <!-- Gambar Latar Per Section (Terpisah dari Tema) -->
+            <!-- Gambar / Video Latar Per Section (Terpisah dari Tema) -->
             <div class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
-                <h3 class="text-base font-bold text-slate-900">Gambar Latar Section (Terpisah dari Tema)</h3>
-                <p class="mt-0.5 text-xs text-slate-500">Mengganti tema warna tidak akan menghapus gambar latar per section.</p>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Latar Belakang Section (Gambar / Video MP4 &amp; WebM)</h3>
+                        <p class="mt-0.5 text-xs text-slate-500">Pasang foto (WebP) atau video latar (MP4/WebM maks. 30 MB, autoplay tanpa suara &amp; loop) per section. Mengganti tema tidak menghapus latar section.</p>
+                    </div>
+                </div>
                 <form method="POST" action="{{ route('events.media.store', $event) }}" enctype="multipart/form-data" @submit.prevent="submitImageUpload($event)" class="mt-4 flex flex-wrap items-center gap-3">
                     @csrf
                     <input type="hidden" name="collection" value="background" />
@@ -399,7 +415,7 @@
                             <option value="{{ $sec['key'] }}">{{ $sec['label'] }}</option>
                         @endforeach
                     </select>
-                    <input type="file" name="file" accept=".jpg,.jpeg,.png,.webp" required class="text-xs text-slate-600" />
+                    <input type="file" name="file" accept=".jpg,.jpeg,.png,.webp,.mp4,.webm" required class="text-xs text-slate-600" />
                     <button type="submit" class="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60">
                         Pasang Latar Section
                     </button>
@@ -409,9 +425,20 @@
                     <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
                         @foreach ($mediaGrouped['backgrounds'] as $secKey => $bgItem)
                             <div class="rounded-xl border border-slate-200 p-2 text-xs">
-                                <img src="{{ $bgItem->thumbnailUrl() }}" alt="{{ $secKey }}" class="h-24 w-full rounded-lg object-cover" />
-                                <div class="mt-2 flex items-center justify-between">
-                                    <span class="font-mono font-semibold text-slate-700">{{ $secKey }}</span>
+                                @if ($bgItem->isVideo())
+                                    <video autoplay muted loop playsinline controls class="h-24 w-full rounded-lg bg-black object-cover">
+                                        <source src="{{ $bgItem->url() }}" type="{{ $bgItem->mime_type ?: 'video/mp4' }}" />
+                                    </video>
+                                @else
+                                    <img src="{{ $bgItem->thumbnailUrl() }}" alt="{{ $secKey }}" class="h-24 w-full rounded-lg object-cover" />
+                                @endif
+                                <div class="mt-2 flex items-center justify-between gap-1">
+                                    <span class="truncate font-mono font-semibold text-slate-700">
+                                        {{ $secKey }}
+                                        @if ($bgItem->isVideo())
+                                            <span class="ml-1 rounded bg-indigo-100 px-1 py-0.5 font-sans text-[10px] font-bold text-indigo-700">VIDEO</span>
+                                        @endif
+                                    </span>
                                     <form method="POST" action="{{ route('events.media.destroy', [$event, $bgItem]) }}">
                                         @csrf
                                         @method('DELETE')
@@ -590,8 +617,79 @@
                     </div>
                 </div>
 
-                <!-- Generator 3 Warna Dasar -->
-                <div class="rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4">
+                <!-- Pengaturan Slide Show & Efek Keluar Tulisan (Hanya ini yang dapat diatur pada Mode Animasi) -->
+                <div x-cloak x-show="invitationMode === 'animated'" class="space-y-4 rounded-2xl border border-indigo-100 bg-indigo-50/40 p-5">
+                    <div>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-bold uppercase tracking-wider text-indigo-950">Pengaturan Slide Show &amp; Efek Keluar Tulisan</span>
+                            <span class="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-semibold text-slate-600 border border-indigo-100">Warna &amp; Font Template Terkunci</span>
+                        </div>
+                        <p class="mt-1 text-[11px] text-slate-600">
+                            Pada mode Undangan Animasi, palet warna &amp; tipografi sudah dikunci sesuai template. Anda cukup mengatur efek slide show dan animasi keluarnya tulisan.
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700">Efek Transisi Slide Show Antar Halaman</label>
+                            <select x-model="animationSettings.slide_transition" class="mt-1 w-full rounded-xl border-slate-200 bg-white text-xs">
+                                <option value="fade">Fade Halus (Crossfade)</option>
+                                <option value="slide">Slide Geser Vertikal</option>
+                                <option value="zoom">Zoom Sinematik</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700">Putar Otomatis Halaman (Auto-Play Slide Show)</label>
+                            <select x-model.number="animationSettings.auto_play_seconds" class="mt-1 w-full rounded-xl border-slate-200 bg-white text-xs">
+                                <option value="0">Manual Scroll / Swipe Saja</option>
+                                <option value="5">Otomatis Pindah Setiap 5 Detik</option>
+                                <option value="8">Otomatis Pindah Setiap 8 Detik</option>
+                                <option value="12">Otomatis Pindah Setiap 12 Detik</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700">Efek Keluar Tulisan &amp; Judul</label>
+                            <select x-model="animationSettings.text_effect" class="mt-1 w-full rounded-xl border-slate-200 bg-white text-xs">
+                                <option value="elegance">Elegance Fade Up (Halus &amp; Klasik)</option>
+                                <option value="typewriter">Mesin Ketik / Typewriter Reveal</option>
+                                <option value="zoom-pop">Zoom Pop Elastis</option>
+                                <option value="glide">Geser Kiri–Kanan Bergantian</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700">Kecepatan Animasi Tulisan</label>
+                            <select x-model="animationSettings.text_speed" class="mt-1 w-full rounded-xl border-slate-200 bg-white text-xs">
+                                <option value="fast">Cepat &amp; Dinamis</option>
+                                <option value="normal">Normal Seimbang</option>
+                                <option value="slow">Lambat &amp; Dramatis</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="rounded-xl border border-indigo-100 bg-white p-3.5">
+                        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <label class="inline-flex cursor-pointer items-center gap-2.5 text-xs font-semibold text-slate-800">
+                                <input type="checkbox" x-model="animationSettings.bg_slideshow" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                                <span>Aktifkan Background Slideshow Foto dari Galeri (kecuali section bervideo)</span>
+                            </label>
+                            <div x-show="animationSettings.bg_slideshow" class="flex items-center gap-2">
+                                <span class="text-[11px] text-slate-500">Ganti tiap:</span>
+                                <select x-model.number="animationSettings.bg_slideshow_seconds" class="rounded-lg border-slate-200 py-1 text-xs">
+                                    <option value="4">4 Detik</option>
+                                    <option value="5">5 Detik</option>
+                                    <option value="6">6 Detik</option>
+                                    <option value="8">8 Detik</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Generator 3 Warna Dasar (Hanya Mode Standard) -->
+                <div x-show="invitationMode === 'standard'" class="rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <span class="text-xs font-bold text-indigo-900">Pilih 2–3 Warna &rarr; Buat Palet Turunan</span>
                         <button type="button" @click="generateDerivedPalette()" class="rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700">
@@ -623,8 +721,8 @@
                     </div>
                 </div>
 
-                <!-- Token Turunan & Google Fonts -->
-                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <!-- Token Turunan & Google Fonts (Hanya Mode Standard) -->
+                <div x-show="invitationMode === 'standard'" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700">Surface</label>
                         <input type="text" x-model="tokens['--color-surface']" class="mt-1 w-full rounded-xl border-slate-200 font-mono text-xs" />
@@ -659,8 +757,8 @@
                     </div>
                 </div>
 
-                <!-- Pemeriksa Kontras WCAG AA -->
-                <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+                <!-- Pemeriksa Kontras WCAG AA (Hanya Mode Standard) -->
+                <div x-show="invitationMode === 'standard'" class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
                     <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">Pemeriksa Kontras WCAG AA</h3>
                     <div class="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
                         <template x-for="item in contrastChecks()" :key="item.label">
@@ -679,26 +777,36 @@
                     </p>
                 </div>
 
-                <!-- Form Simpan Tema Event & Simpan ke Organisasi -->
+                <!-- Form Simpan Tema / Pengaturan Animasi -->
                 <form method="POST" action="{{ route('events.editor.theme', $event) }}" class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
                     @csrf
                     @method('PATCH')
                     <input type="hidden" name="theme_id" :value="selectedThemeId || ''" />
                     <input type="hidden" name="invitation_mode" :value="invitationMode" />
                     <input type="hidden" name="animation_template" :value="animationTemplate" />
-                    <template x-for="(val, key) in tokens" :key="key">
-                        <input type="hidden" :name="`theme_tokens[${key}]`" :value="val" />
+                    <input type="hidden" name="animation_settings[slide_transition]" :value="animationSettings.slide_transition" />
+                    <input type="hidden" name="animation_settings[auto_play_seconds]" :value="animationSettings.auto_play_seconds" />
+                    <input type="hidden" name="animation_settings[bg_slideshow]" :value="animationSettings.bg_slideshow ? 1 : 0" />
+                    <input type="hidden" name="animation_settings[bg_slideshow_seconds]" :value="animationSettings.bg_slideshow_seconds" />
+                    <input type="hidden" name="animation_settings[text_effect]" :value="animationSettings.text_effect" />
+                    <input type="hidden" name="animation_settings[text_speed]" :value="animationSettings.text_speed" />
+                    <template x-if="invitationMode === 'standard'">
+                        <div>
+                            <template x-for="(val, key) in tokens" :key="key">
+                                <input type="hidden" :name="`theme_tokens[${key}]`" :value="val" />
+                            </template>
+                        </div>
                     </template>
 
-                    <div class="flex items-center gap-2">
+                    <div x-show="invitationMode === 'standard'" class="flex items-center gap-2">
                         <input type="text" x-model="newOrgThemeName" placeholder="Nama tema baru EO..." class="rounded-xl border-slate-200 text-xs" />
                         <button type="button" @click="saveAsOrgTheme()" class="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">
                             Simpan ke Pustaka EO
                         </button>
                     </div>
 
-                    <button type="submit" class="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">
-                        Terapkan Tema ke Event
+                    <button type="submit" class="ml-auto rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">
+                        <span x-text="invitationMode === 'animated' ? 'Terapkan Template &amp; Animasi' : 'Terapkan Tema ke Event'">Terapkan Tema ke Event</span>
                     </button>
                 </form>
             </div>
@@ -768,7 +876,7 @@
     </div>
 
     <script>
-        function eventEditor({ initialPanel, contentData, sectionsData, initialThemeId, initialInvitationMode, initialAnimationTemplate, animationTemplatesList, initialTokens, themesList, reorderUrl, saveOrgThemeUrl, csrfToken }) {
+        function eventEditor({ initialPanel, contentData, sectionsData, initialThemeId, initialInvitationMode, initialAnimationTemplate, initialAnimationSettings, animationTemplatesList, initialTokens, themesList, reorderUrl, saveOrgThemeUrl, csrfToken }) {
             return {
                 panel: initialPanel || 'content',
                 content: contentData,
@@ -779,6 +887,15 @@
                 selectedThemeId: initialThemeId,
                 invitationMode: initialInvitationMode || 'standard',
                 animationTemplate: initialAnimationTemplate || 'vintage-garden',
+                animationSettings: {
+                    slide_transition: 'fade',
+                    auto_play_seconds: 0,
+                    bg_slideshow: false,
+                    bg_slideshow_seconds: 5,
+                    text_effect: 'elegance',
+                    text_speed: 'normal',
+                    ...(initialAnimationSettings || {}),
+                },
                 animationTemplatesList: animationTemplatesList || [],
                 tokens: { ...initialTokens },
                 themesList: themesList || [],
@@ -944,12 +1061,19 @@
                     if (!file) return;
 
                     const optimizableTypes = ['image/jpeg', 'image/png', 'image/webp'];
+                    const isVideo = file.type.startsWith('video/') || /\.(mp4|webm)$/i.test(file.name || '');
+
+                    if (isVideo && file.size > 30 * 1024 * 1024) {
+                        window.dispatchEvent(new CustomEvent('toast', { detail: { type: 'error', message: 'Ukuran video maksimal 30 MB.' } }));
+                        return;
+                    }
+
                     form.dataset.uploading = '1';
                     if (submitBtn) {
                         submitBtn.disabled = true;
                         submitBtn.textContent = optimizableTypes.includes(file.type)
                             ? 'Mengompres & mengunggah...'
-                            : 'Mengunggah...';
+                            : (isVideo ? 'Mengunggah video...' : 'Mengunggah...');
                     }
 
                     if (optimizableTypes.includes(file.type)) {

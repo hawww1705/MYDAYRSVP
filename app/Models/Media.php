@@ -64,6 +64,16 @@ class Media extends Model
         return $this->resolvePublicOrStorageUrl($this->file_path);
     }
 
+    public function isVideo(): bool
+    {
+        return $this->type === 'video' || str_starts_with((string) $this->mime_type, 'video/');
+    }
+
+    public function isAudio(): bool
+    {
+        return $this->type === 'audio' || str_starts_with((string) $this->mime_type, 'audio/');
+    }
+
     public function thumbnailUrl(): string
     {
         $paths = is_array($this->responsive_paths) ? $this->responsive_paths : [];

@@ -84,7 +84,17 @@ class EventController extends Controller
     public function store(StoreEventRequest $request): RedirectResponse
     {
         $validated = $request->validated();
-        $validated['theme_tokens'] = Theme::filterDesignTokens($validated['theme_tokens'] ?? null);
+
+        if (($validated['invitation_mode'] ?? InvitationMode::Standard->value) === InvitationMode::Animated->value) {
+            $template = AnimationTemplate::tryFrom((string) ($validated['animation_template'] ?? ''))
+                ?? AnimationTemplate::VintageGarden;
+            $validated['theme_id'] = null;
+            $validated['theme_tokens'] = $template->defaultTokens();
+        } else {
+            $validated['theme_tokens'] = Theme::filterDesignTokens($validated['theme_tokens'] ?? null);
+        }
+
+        $validated['animation_settings'] = Event::sanitizeAnimationSettings($validated['animation_settings'] ?? null);
 
         $event = Event::create($validated);
 
@@ -139,7 +149,20 @@ class EventController extends Controller
     public function update(UpdateEventRequest $request, Event $event): RedirectResponse
     {
         $validated = $request->validated();
-        $validated['theme_tokens'] = Theme::filterDesignTokens($validated['theme_tokens'] ?? null);
+        $mode = $validated['invitation_mode'] ?? $event->invitationModeValue();
+
+        if ($mode === InvitationMode::Animated->value) {
+            $template = AnimationTemplate::tryFrom((string) ($validated['animation_template'] ?? $event->animationTemplateValue()))
+                ?? AnimationTemplate::VintageGarden;
+            $validated['theme_id'] = null;
+            $validated['theme_tokens'] = $template->defaultTokens();
+        } else {
+            $validated['theme_tokens'] = Theme::filterDesignTokens($validated['theme_tokens'] ?? null);
+        }
+
+        if (array_key_exists('animation_settings', $validated)) {
+            $validated['animation_settings'] = Event::sanitizeAnimationSettings($validated['animation_settings']);
+        }
 
         $event->update($validated);
 

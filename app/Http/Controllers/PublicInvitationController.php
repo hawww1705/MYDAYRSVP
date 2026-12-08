@@ -136,6 +136,7 @@ class PublicInvitationController extends Controller
             'invitationMode' => $event->invitationModeValue(),
             'isAnimated' => $event->isAnimatedInvitation(),
             'animationTemplate' => $event->resolvedAnimationTemplate(),
+            'animationSettings' => $event->resolvedAnimationSettings(),
         ]);
     }
 

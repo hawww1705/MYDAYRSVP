@@ -51,6 +51,7 @@ class EventEditorController extends Controller
             'themes' => $themes,
             'invitationModes' => InvitationMode::cases(),
             'animationTemplates' => AnimationTemplate::frontendList(),
+            'animationSettings' => $event->resolvedAnimationSettings(),
             'fonts' => Theme::availableFonts(),
             'resolvedTokens' => $resolvedTokens,
             'contrastReport' => $paletteService->evaluateContrast($resolvedTokens),
@@ -196,22 +197,45 @@ class EventEditorController extends Controller
             ],
             'invitation_mode' => ['nullable', Rule::enum(InvitationMode::class)],
             'animation_template' => ['nullable', Rule::enum(AnimationTemplate::class)],
+            'animation_settings' => ['nullable', 'array'],
+            'animation_settings.slide_transition' => ['nullable', Rule::in(['fade', 'slide', 'zoom'])],
+            'animation_settings.auto_play_seconds' => ['nullable', 'integer', Rule::in([0, 5, 8, 12])],
+            'animation_settings.bg_slideshow' => ['nullable', 'boolean'],
+            'animation_settings.bg_slideshow_seconds' => ['nullable', 'integer', Rule::in([4, 5, 6, 8])],
+            'animation_settings.text_effect' => ['nullable', Rule::in(['elegance', 'typewriter', 'zoom-pop', 'glide'])],
+            'animation_settings.text_speed' => ['nullable', Rule::in(['fast', 'normal', 'slow'])],
             'theme_tokens' => ['nullable', 'array'],
             'theme_tokens.*' => ['nullable', 'string', 'max:150'],
         ]);
 
-        $tokens = Theme::filterDesignTokens($validated['theme_tokens'] ?? null);
+        $mode = $validated['invitation_mode'] ?? $event->invitationModeValue();
+        $templateEnum = AnimationTemplate::tryFrom((string) ($validated['animation_template'] ?? $event->animationTemplateValue()))
+            ?? $event->resolvedAnimationTemplate();
+
+        // Di Mode Undangan Animasi, warna & font terkunci pada template sehingga hanya slideshow & efek teks yang disimpan.
+        if ($mode === InvitationMode::Animated->value) {
+            $themeId = null;
+            $tokens = $templateEnum->defaultTokens();
+        } else {
+            $themeId = $validated['theme_id'] ?: null;
+            $tokens = Theme::filterDesignTokens($validated['theme_tokens'] ?? null);
+        }
+
+        $animationSettings = array_key_exists('animation_settings', $validated)
+            ? Event::sanitizeAnimationSettings($validated['animation_settings'])
+            : $event->resolvedAnimationSettings();
 
         $event->update([
-            'theme_id' => $validated['theme_id'] ?: null,
-            'invitation_mode' => $validated['invitation_mode'] ?? $event->invitationModeValue(),
-            'animation_template' => $validated['animation_template'] ?? $event->animationTemplateValue(),
+            'theme_id' => $themeId,
+            'invitation_mode' => $mode,
+            'animation_template' => $templateEnum->value,
+            'animation_settings' => $animationSettings,
             'theme_tokens' => $tokens,
         ]);
 
         return redirect()
             ->route('events.editor.show', ['event' => $event, 'panel' => 'theme'])
-            ->with('success', 'Tema & token desain event berhasil diperbarui.');
+            ->with('success', 'Tema & pengaturan animasi event berhasil diperbarui.');
     }
 
     public function uploadMedia(Request $request, Event $event, MediaUploadService $uploader): RedirectResponse
@@ -243,14 +267,51 @@ class EventEditorController extends Controller
                 ->with('success', "Lagu \"{$validated['title']}\" berhasil diunggah.");
         }
 
+        $uploadedFile = $request->file('file');
+        $supportsVideo = in_array($collection, [MediaCollection::Cover, MediaCollection::Background], true);
+        $isVideoUpload = $supportsVideo
+            && $uploadedFile !== null
+            && (
+                in_array(strtolower($uploadedFile->getClientOriginalExtension()), ['mp4', 'webm'], true)
+                || str_starts_with((string) $uploadedFile->getMimeType(), 'video/')
+            );
+
+        if ($isVideoUpload) {
+            $validated = $request->validate([
+                'file' => ['required', 'file', 'mimes:mp4,webm', 'max:'.MediaUploadService::MAX_VIDEO_KB],
+                'section_key' => ['nullable', 'string', Rule::in(collect(Event::defaultSections())->pluck('key')->all())],
+                'caption' => ['nullable', 'string', 'max:255'],
+            ], [
+                'file.required' => 'Pilih file video untuk diunggah.',
+                'file.mimes' => 'Format video latar harus MP4 atau WebM.',
+                'file.max' => 'Ukuran video latar maksimal 30 MB.',
+            ]);
+
+            $uploader->uploadVideo(
+                $event,
+                $validated['file'],
+                $collection,
+                $validated['section_key'] ?? null,
+                null,
+                $validated['caption'] ?? null,
+            );
+
+            return redirect()
+                ->route('events.editor.show', ['event' => $event, 'panel' => 'media'])
+                ->with('success', 'Video latar '.$collection->label().' berhasil diunggah.');
+        }
+
+        $allowedExtensions = $supportsVideo ? 'jpg,jpeg,png,webp,mp4,webm' : 'jpg,jpeg,png,webp';
         $validated = $request->validate([
-            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:'.MediaUploadService::MAX_IMAGE_KB],
+            'file' => ['required', 'file', 'mimes:'.$allowedExtensions, 'max:'.MediaUploadService::MAX_IMAGE_KB],
             'section_key' => ['nullable', 'string', Rule::in(collect(Event::defaultSections())->pluck('key')->all())],
             'caption' => ['nullable', 'string', 'max:255'],
         ], [
-            'file.required' => 'Pilih file gambar untuk diunggah.',
-            'file.mimes' => 'Hanya file JPG, PNG, atau WebP yang diizinkan (SVG dilarang).',
-            'file.max' => 'Ukuran gambar maksimal 15 MB.',
+            'file.required' => 'Pilih file media untuk diunggah.',
+            'file.mimes' => $supportsVideo
+                ? 'Hanya file JPG, PNG, WebP, MP4, atau WebM yang diizinkan (SVG dilarang).'
+                : 'Hanya file JPG, PNG, atau WebP yang diizinkan (SVG dilarang).',
+            'file.max' => 'Ukuran gambar maksimal 15 MB (atau 30 MB untuk video MP4/WebM).',
         ]);
 
         $uploader->uploadImage(

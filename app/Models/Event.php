@@ -28,6 +28,7 @@ class Event extends Model
         'theme_id',
         'invitation_mode',
         'animation_template',
+        'animation_settings',
         'name',
         'groom_name',
         'bride_name',
@@ -71,6 +72,7 @@ class Event extends Model
             'wish_moderation' => 'boolean',
             'is_published' => 'boolean',
             'theme_tokens' => 'array',
+            'animation_settings' => 'array',
             'content' => 'array',
             'sections' => 'array',
             'sheets_enabled' => 'boolean',
@@ -134,6 +136,15 @@ class Event extends Model
     public function resolvedThemeTokens(): array
     {
         $base = Theme::baseDesignTokens();
+
+        // Pada Mode Undangan Animasi, palet warna & tipografi dikunci mengikuti template pilihan.
+        if ($this->isAnimatedInvitation()) {
+            return array_merge(
+                $base,
+                $this->resolvedAnimationTemplate()->defaultTokens()
+            );
+        }
+
         $themeDefaults = is_array($this->theme?->default_tokens) ? $this->theme->default_tokens : [];
         $eventOverrides = is_array($this->theme_tokens) ? $this->theme_tokens : [];
 
@@ -142,6 +153,86 @@ class Event extends Model
             $themeDefaults,
             array_filter($eventOverrides, fn ($v) => is_string($v) && trim($v) !== '')
         );
+    }
+
+    /**
+     * Definisi opsi pengaturan Slide Show & Efek Keluar Tulisan untuk Mode Undangan Animasi.
+     *
+     * @return array<string, mixed>
+     */
+    public static function defaultAnimationSettings(): array
+    {
+        return [
+            'slide_transition' => 'fade',
+            'auto_play_seconds' => 0,
+            'bg_slideshow' => false,
+            'bg_slideshow_seconds' => 5,
+            'text_effect' => 'elegance',
+            'text_speed' => 'normal',
+        ];
+    }
+
+    /**
+     * @return array{
+     *     slide_transition: string,
+     *     auto_play_seconds: int,
+     *     bg_slideshow: bool,
+     *     bg_slideshow_seconds: int,
+     *     text_effect: string,
+     *     text_speed: string
+     * }
+     */
+    public function resolvedAnimationSettings(): array
+    {
+        $raw = is_array($this->animation_settings) ? $this->animation_settings : [];
+
+        return self::sanitizeAnimationSettings($raw);
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $raw
+     * @return array{
+     *     slide_transition: string,
+     *     auto_play_seconds: int,
+     *     bg_slideshow: bool,
+     *     bg_slideshow_seconds: int,
+     *     text_effect: string,
+     *     text_speed: string
+     * }
+     */
+    public static function sanitizeAnimationSettings(?array $raw): array
+    {
+        $defaults = self::defaultAnimationSettings();
+        $raw = is_array($raw) ? $raw : [];
+
+        $transition = in_array($raw['slide_transition'] ?? '', ['fade', 'slide', 'zoom'], true)
+            ? (string) $raw['slide_transition']
+            : $defaults['slide_transition'];
+
+        $autoPlayRaw = (int) ($raw['auto_play_seconds'] ?? $defaults['auto_play_seconds']);
+        $autoPlay = in_array($autoPlayRaw, [0, 5, 8, 12], true) ? $autoPlayRaw : 0;
+
+        $bgSlideshow = filter_var($raw['bg_slideshow'] ?? false, FILTER_VALIDATE_BOOLEAN);
+
+        $bgSecRaw = (int) ($raw['bg_slideshow_seconds'] ?? $defaults['bg_slideshow_seconds']);
+        $bgSec = in_array($bgSecRaw, [4, 5, 6, 8], true) ? $bgSecRaw : 5;
+
+        $textEffect = in_array($raw['text_effect'] ?? '', ['elegance', 'typewriter', 'zoom-pop', 'glide'], true)
+            ? (string) $raw['text_effect']
+            : $defaults['text_effect'];
+
+        $textSpeed = in_array($raw['text_speed'] ?? '', ['fast', 'normal', 'slow'], true)
+            ? (string) $raw['text_speed']
+            : $defaults['text_speed'];
+
+        return [
+            'slide_transition' => $transition,
+            'auto_play_seconds' => $autoPlay,
+            'bg_slideshow' => $bgSlideshow,
+            'bg_slideshow_seconds' => $bgSec,
+            'text_effect' => $textEffect,
+            'text_speed' => $textSpeed,
+        ];
     }
 
     /**

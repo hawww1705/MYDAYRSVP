@@ -18,6 +18,8 @@ class MediaUploadService
 
     public const MAX_AUDIO_KB = 10240;
 
+    public const MAX_VIDEO_KB = 30720;
+
     public const MAX_IMAGE_DIMENSION = 6000;
 
     /**
@@ -147,6 +149,102 @@ class MediaUploadService
     }
 
     /**
+     * Unggah video latar (MP4/WebM) untuk sampul atau section undangan dengan verifikasi signature kontainer.
+     */
+    public function uploadVideo(
+        Event $event,
+        UploadedFile $file,
+        MediaCollection $collection,
+        ?string $sectionKey = null,
+        ?string $title = null,
+        ?string $caption = null,
+    ): Media {
+        if (! in_array($collection, [MediaCollection::Cover, MediaCollection::Background], true)) {
+            throw ValidationException::withMessages([
+                'file' => 'Upload video hanya didukung untuk Foto/Video Sampul dan Latar Belakang Section.',
+            ]);
+        }
+
+        $mime = (string) ($file->getMimeType() ?: '');
+        $ext = strtolower($file->getClientOriginalExtension());
+        $originalName = $file->getClientOriginalName();
+
+        if (str_contains($originalName, '..') || ! in_array($ext, ['mp4', 'webm'], true)) {
+            throw ValidationException::withMessages([
+                'file' => 'Format video harus berupa MP4 atau WebM yang valid.',
+            ]);
+        }
+
+        $allowedMimes = ['video/mp4', 'application/mp4', 'video/webm', 'video/x-matroska', 'application/octet-stream'];
+        if ($mime !== '' && ! in_array($mime, $allowedMimes, true)) {
+            throw ValidationException::withMessages([
+                'file' => 'Tipe MIME video tidak didukung. Gunakan file MP4 atau WebM.',
+            ]);
+        }
+
+        $realPath = $file->getRealPath();
+        $head = is_string($realPath) && $realPath !== '' ? (string) @file_get_contents($realPath, false, null, 0, 512) : '';
+
+        if (! $this->isValidVideoHeader($head, $ext)) {
+            throw ValidationException::withMessages([
+                'file' => 'Header file video MP4/WebM tidak valid atau mengandung konten berbahaya.',
+            ]);
+        }
+
+        $disk = 'public';
+        $safeSection = $sectionKey !== null ? preg_replace('/[^a-z0-9_-]/i', '', $sectionKey) : null;
+        $baseDir = "events/{$event->id}/{$collection->value}";
+        $filename = Str::uuid().'.'.$ext;
+        $path = $file->storeAs($baseDir, $filename, $disk);
+
+        if (! is_string($path) || $path === '') {
+            throw ValidationException::withMessages([
+                'file' => 'Gagal menyimpan file video latar.',
+            ]);
+        }
+
+        if ($collection === MediaCollection::Cover) {
+            $existingSingle = Media::withoutGlobalScopes()
+                ->where('event_id', $event->id)
+                ->where('collection', MediaCollection::Cover)
+                ->get();
+            foreach ($existingSingle as $old) {
+                $this->deleteMedia($old);
+            }
+        } elseif ($collection === MediaCollection::Background && $safeSection !== null) {
+            $existingBg = Media::withoutGlobalScopes()
+                ->where('event_id', $event->id)
+                ->where('collection', MediaCollection::Background)
+                ->where('section_key', $safeSection)
+                ->get();
+            foreach ($existingBg as $old) {
+                $this->deleteMedia($old);
+            }
+        }
+
+        $nextOrder = (int) Media::withoutGlobalScopes()
+            ->where('event_id', $event->id)
+            ->where('collection', $collection)
+            ->max('sort_order') + 1;
+
+        return Media::create([
+            'organization_id' => $event->organization_id,
+            'event_id' => $event->id,
+            'type' => 'video',
+            'collection' => $collection,
+            'section_key' => $safeSection,
+            'file_path' => $path,
+            'responsive_paths' => null,
+            'disk' => $disk,
+            'mime_type' => $ext === 'webm' ? 'video/webm' : 'video/mp4',
+            'file_size' => (int) $file->getSize(),
+            'title' => $title,
+            'caption' => $caption,
+            'sort_order' => $nextOrder,
+        ]);
+    }
+
+    /**
      * Unggah lagu MP3 untuk pemutar musik undangan dengan verifikasi magic bytes & anti-polyglot.
      */
     public function uploadMusic(Event $event, UploadedFile $file, string $title): Media
@@ -237,11 +335,8 @@ class MediaUploadService
             return false;
         }
 
-        $lower = strtolower($head);
-        foreach (['<?php', '<script', '<svg', '<html', '<!doctype'] as $forbidden) {
-            if (str_contains($lower, $forbidden)) {
-                return false;
-            }
+        if ($this->containsForbiddenScriptSignature($head)) {
+            return false;
         }
 
         if (str_starts_with($head, 'ID3')) {
@@ -252,6 +347,35 @@ class MediaUploadService
         $b1 = ord($head[1]);
 
         return $b0 === 0xFF && (($b1 & 0xE0) === 0xE0);
+    }
+
+    private function isValidVideoHeader(string $head, string $ext): bool
+    {
+        if (strlen($head) < 8 || $this->containsForbiddenScriptSignature($head)) {
+            return false;
+        }
+
+        if ($ext === 'mp4') {
+            return substr($head, 4, 4) === 'ftyp';
+        }
+
+        if ($ext === 'webm') {
+            return str_starts_with($head, "\x1A\x45\xDF\xA3");
+        }
+
+        return false;
+    }
+
+    private function containsForbiddenScriptSignature(string $head): bool
+    {
+        $lower = strtolower($head);
+        foreach (['<?php', '<script', '<svg', '<html', '<!doctype'] as $forbidden) {
+            if (str_contains($lower, $forbidden)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function encodeResizedWebp(\GdImage $source, int $maxWidth, int $quality): string

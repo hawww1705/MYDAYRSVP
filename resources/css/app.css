@@ -283,13 +283,34 @@
 }
 
 /* --------------------------------------------------------------------------
-   Staggered Per-Element Entrance Animations (replayed per active page)
+   Speed Presets, Text Exit/Entrance Choreography & Slide Show Transitions
    -------------------------------------------------------------------------- */
+.inv-animated {
+    --inv-anim-dur: 0.95s;
+    --inv-anim-step: 110ms;
+}
+
+.inv-speed-fast {
+    --inv-anim-dur: 0.56s;
+    --inv-anim-step: 65ms;
+}
+
+.inv-speed-normal {
+    --inv-anim-dur: 0.95s;
+    --inv-anim-step: 110ms;
+}
+
+.inv-speed-slow {
+    --inv-anim-dur: 1.45s;
+    --inv-anim-step: 165ms;
+}
+
+/* Staggered Per-Element Entrance Animations (replayed per active page) */
 .inv-animated [data-page-section] [data-anim] {
     opacity: 0;
     will-change: opacity, transform;
     transition-property: opacity, transform, letter-spacing;
-    transition-duration: 0.3s;
+    transition-duration: 0.28s;
     transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     transition-delay: 0ms;
 }
@@ -323,11 +344,52 @@
     transform: translate3d(0, 28px, 0) scale(0.9);
 }
 
+/* Text Effect Override: Zoom Pop Elastis */
+.inv-fx-zoom-pop [data-page-section]:not(.is-in-view) [data-anim] {
+    transform: scale(0.72) translate3d(0, 18px, 0);
+}
+
+.inv-fx-zoom-pop [data-page-section].is-in-view [data-anim] {
+    transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+
+/* Text Effect Override: Geser Kiri-Kanan Bergantian */
+.inv-fx-glide [data-page-section]:not(.is-in-view) [data-anim]:nth-of-type(odd) {
+    transform: translate3d(-52px, 0, 0);
+}
+
+.inv-fx-glide [data-page-section]:not(.is-in-view) [data-anim]:nth-of-type(even) {
+    transform: translate3d(52px, 0, 0);
+}
+
+/* Text Effect Override: Typewriter Reveal */
+.inv-fx-typewriter [data-page-section] [data-anim="title-reveal"] {
+    transform: translate3d(0, 6px, 0);
+    letter-spacing: normal;
+}
+
+@keyframes invCaretBlink {
+    0%, 49% {
+        opacity: 1;
+    }
+    50%, 100% {
+        opacity: 0;
+    }
+}
+
+.inv-tw-caret::after {
+    content: "|";
+    margin-left: 2px;
+    font-weight: 400;
+    opacity: 0.85;
+    animation: invCaretBlink 0.72s step-end infinite;
+}
+
 .inv-animated [data-page-section].is-in-view [data-anim] {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
     letter-spacing: normal;
-    transition-duration: 0.95s;
+    transition-duration: var(--inv-anim-dur);
 }
 
 .inv-animated [data-page-section].is-in-view [data-anim="flip-up"],
@@ -336,27 +398,60 @@
 }
 
 .inv-animated [data-page-section].is-in-view [data-anim-delay="100"] {
-    transition-delay: 110ms;
+    transition-delay: calc(var(--inv-anim-step) * 1);
 }
 
 .inv-animated [data-page-section].is-in-view [data-anim-delay="200"] {
-    transition-delay: 220ms;
+    transition-delay: calc(var(--inv-anim-step) * 2);
 }
 
 .inv-animated [data-page-section].is-in-view [data-anim-delay="300"] {
-    transition-delay: 330ms;
+    transition-delay: calc(var(--inv-anim-step) * 3);
 }
 
 .inv-animated [data-page-section].is-in-view [data-anim-delay="420"] {
-    transition-delay: 450ms;
+    transition-delay: calc(var(--inv-anim-step) * 4);
 }
 
 .inv-animated [data-page-section].is-in-view [data-anim-delay="540"] {
-    transition-delay: 570ms;
+    transition-delay: calc(var(--inv-anim-step) * 5);
 }
 
 .inv-animated [data-page-section].is-in-view [data-anim-delay="660"] {
-    transition-delay: 690ms;
+    transition-delay: calc(var(--inv-anim-step) * 6);
+}
+
+/* Page Slide Show Transitions: Crossfade Veil & Zoom Stage */
+.inv-trans-fade [data-page-section] .inv-card-elevated {
+    transition: opacity 0.75s ease-out, transform 0.75s ease-out;
+}
+
+.inv-trans-fade [data-page-section]:not(.is-in-view) .inv-card-elevated {
+    opacity: 0.15;
+    transform: scale(0.985);
+}
+
+.inv-trans-zoom [data-page-section] .inv-card-elevated {
+    transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.inv-trans-zoom [data-page-section]:not(.is-in-view) .inv-card-elevated {
+    opacity: 0.1;
+    transform: scale(0.9);
+}
+
+.inv-slide-veil {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    z-index: 45;
+    background-color: var(--color-bg);
+    opacity: 0;
+    transition: opacity 0.24s ease-in-out;
+}
+
+.inv-slide-veil.is-flashing {
+    opacity: 0.52;
 }
 
 /* --------------------------------------------------------------------------

@@ -27,6 +27,7 @@ class EventFactory extends Factory
             'theme_id' => null,
             'invitation_mode' => InvitationMode::Standard,
             'animation_template' => AnimationTemplate::VintageGarden,
+            'animation_settings' => Event::defaultAnimationSettings(),
             'name' => $name,
             'groom_name' => $groom,
             'bride_name' => $bride,

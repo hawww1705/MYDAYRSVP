@@ -47,6 +47,13 @@
     $animationTemplateValue = isset($animationTemplate)
         ? ($animationTemplate instanceof \App\Enums\AnimationTemplate ? $animationTemplate->value : (string) $animationTemplate)
         : $event->animationTemplateValue();
+    $animSettings = $animationSettings ?? $event->resolvedAnimationSettings();
+    $slideTransition = $isAnimated ? ($animSettings['slide_transition'] ?? 'fade') : 'slide';
+    $autoPlaySeconds = $isAnimated ? (int) ($animSettings['auto_play_seconds'] ?? 0) : 0;
+    $bgSlideshow = $isAnimated && ! empty($animSettings['bg_slideshow']);
+    $bgSlideshowSeconds = max(3, (int) ($animSettings['bg_slideshow_seconds'] ?? 5));
+    $textEffect = $isAnimated ? ($animSettings['text_effect'] ?? 'elegance') : 'elegance';
+    $textSpeed = $isAnimated ? ($animSettings['text_speed'] ?? 'normal') : 'normal';
     $portraitFrameClass = match ($animationTemplateValue) {
         'coquette-sketch' => 'inv-coquette-frame',
         'fairytale-chateau' => 'inv-rococo-frame',
@@ -60,9 +67,16 @@
     };
 @endphp
 <body
-    class="invitation-root antialiased {{ $isAnimated ? 'inv-animated inv-tpl-'.$animationTemplateValue : 'inv-standard' }}"
+    class="invitation-root antialiased {{ $isAnimated ? 'inv-animated inv-tpl-'.$animationTemplateValue.' inv-fx-'.$textEffect.' inv-speed-'.$textSpeed.' inv-trans-'.$slideTransition : 'inv-standard' }}"
     data-invitation-mode="{{ $invitationMode }}"
-    @if ($isAnimated) data-animation-template="{{ $animationTemplateValue }}" @endif
+    @if ($isAnimated)
+        data-animation-template="{{ $animationTemplateValue }}"
+        data-text-effect="{{ $textEffect }}"
+        data-text-speed="{{ $textSpeed }}"
+        data-slide-transition="{{ $slideTransition }}"
+        data-auto-play-seconds="{{ $autoPlaySeconds }}"
+        data-bg-slideshow="{{ $bgSlideshow ? 'true' : 'false' }}"
+    @endif
 >
     @php
         $coverMedia = $mediaGrouped['cover'];
@@ -71,6 +85,7 @@
         $qrisMedia = $mediaGrouped['qris'];
         $galleryMedia = $mediaGrouped['gallery'];
         $backgrounds = $mediaGrouped['backgrounds'];
+        $galleryUrls = $galleryMedia->map(fn ($g) => $g->url())->values()->all();
         $musicTracks = $mediaGrouped['music']->map(fn ($m) => [
             'id' => $m->id,
             'title' => $m->title ?: 'Musik Latar',
@@ -88,7 +103,8 @@
             .'&details='.urlencode($event->publicUrl());
         $hasCoverSection = collect($sections)->contains('key', 'cover');
         $leftShowcaseMedia = $coverMedia ?? $backgrounds->get('cover');
-        $leftShowcaseStyle = $leftShowcaseMedia
+        $leftHasMediaView = $isAnimated || ($leftShowcaseMedia && $leftShowcaseMedia->isVideo()) || $bgSlideshow;
+        $leftShowcaseStyle = ($leftShowcaseMedia && ! $leftShowcaseMedia->isVideo())
             ? "background-image: linear-gradient(180deg, rgba(0,0,0,0.45) 0%, var(--color-overlay) 55%, rgba(0,0,0,0.58) 100%), url('".e($leftShowcaseMedia->url())."'); background-size: cover; background-position: center;"
             : 'background: linear-gradient(var(--color-overlay), var(--color-overlay)), linear-gradient(155deg, var(--color-primary), var(--color-accent));';
     @endphp
@@ -98,6 +114,13 @@
             eventId: {{ $event->id }},
             initiallyOpened: {{ (! $hasCoverSection || session('rsvp_success') || $errors->any() || request()->has('wish_page')) ? 'true' : 'false' }},
             isAnimated: {{ $isAnimated ? 'true' : 'false' }},
+            slideTransition: @js($slideTransition),
+            autoPlaySeconds: {{ $autoPlaySeconds }},
+            bgSlideshow: {{ $bgSlideshow ? 'true' : 'false' }},
+            bgSlideshowSeconds: {{ $bgSlideshowSeconds }},
+            bgSlideTotal: {{ max(1, count($galleryUrls)) }},
+            textEffect: @js($textEffect),
+            textSpeed: @js($textSpeed),
             countdownTarget: @js($countdownTarget),
             tracks: @js($musicTracks),
             gallery: @js($galleryMedia->map(fn ($g) => ['url' => $g->url(), 'caption' => $g->caption ?? $g->title ?? ''])->values())
@@ -112,10 +135,19 @@
             x-show="opened"
             x-transition.opacity.duration.700ms
             class="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:right-[460px] lg:z-20 lg:flex lg:flex-col lg:justify-between lg:p-10 xl:p-14 text-white overflow-hidden {{ $isAnimated ? 'inv-aside-active' : '' }}"
-            @if (! $isAnimated) style="{{ $leftShowcaseStyle }}" @endif
+            @if (! $leftHasMediaView) style="{{ $leftShowcaseStyle }}" @endif
         >
+            @if ($leftHasMediaView)
+                @include('invitations.partials.section-backdrop', [
+                    'media' => $leftShowcaseMedia,
+                    'isAnimated' => $isAnimated,
+                    'isCover' => true,
+                    'bgSlideshow' => $bgSlideshow,
+                    'galleryUrls' => $galleryUrls,
+                    'sectionOffset' => 0,
+                ])
+            @endif
             @if ($isAnimated)
-                <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $leftShowcaseStyle }}" aria-hidden="true"></div>
                 @include('invitations.partials.animated-ornaments', ['type' => 'garden-full', 'template' => $animationTemplateValue])
                 @include('invitations.partials.animated-ornaments', ['type' => 'cover-arch', 'template' => $animationTemplateValue])
                 @include('invitations.partials.animated-ornaments', ['type' => 'petals', 'template' => $animationTemplateValue])
@@ -156,6 +188,23 @@
                 @include('invitations.partials.animated-ornaments', ['type' => 'petals', 'template' => $animationTemplateValue])
                 @include('invitations.partials.animated-ornaments', ['type' => 'butterflies', 'template' => $animationTemplateValue])
             </div>
+
+            <!-- Crossfade Veil & Kontrol Jeda Auto-Play Slideshow -->
+            <div
+                class="inv-slide-veil lg:left-auto lg:w-[460px]"
+                :class="transitionVeil ? 'is-flashing' : ''"
+                aria-hidden="true"
+            ></div>
+            <template x-if="opened && autoPlaySeconds > 0">
+                <button
+                    type="button"
+                    @click="toggleAutoPlay()"
+                    class="fixed bottom-4 right-4 z-40 rounded-full border border-white/25 px-3 py-1.5 text-[11px] font-semibold text-white shadow-lg backdrop-blur-md transition hover:opacity-95"
+                    style="background-color: var(--color-overlay);"
+                >
+                    <span x-text="autoPlayPaused ? '▶ Putar Slide' : '❚❚ Jeda Slide'"></span>
+                </button>
+            </template>
         @endif
 
         <!-- Floating Music Player (Vinyl Record berputar + not musik melayang untuk Mode Animasi; Pill ringkas untuk Mode Standard) -->
@@ -255,14 +304,20 @@
             @php
                 $sKey = $section['key'];
                 $bgMedia = $backgrounds->get($sKey);
-                $bgStyle = $bgMedia
+                $bgIsVideo = $bgMedia && $bgMedia->isVideo();
+                $bgStyle = ($bgMedia && ! $bgIsVideo)
                     ? "background-image: linear-gradient(var(--color-overlay), var(--color-overlay)), url('".e($bgMedia->url())."'); background-size: cover; background-position: center;"
                     : '';
-                $sectionInlineStyle = $isAnimated ? '' : $bgStyle;
-                $pageSectionClass = 'relative flex min-h-full min-h-dvh w-full snap-start snap-always flex-col justify-center px-6 py-12'.($isAnimated ? ' overflow-hidden' : '');
-                $cardBaseClass = 'theme-surface my-auto shadow-sm'.($isAnimated ? ' inv-card-elevated relative z-20' : '');
-                $ornamentTone = $bgMedia ? 'light' : 'accent';
-                $coverBgStyle = $coverMedia
+                $hasSlideMedia = $isAnimated && $bgSlideshow && (count($galleryUrls) > 1 || ($bgMedia && ! $bgIsVideo && count($galleryUrls) > 0 && ! in_array($bgMedia->url(), $galleryUrls, true)));
+                $sectionHasBackdrop = ($bgMedia !== null && ($isAnimated || $bgIsVideo)) || $hasSlideMedia;
+                $sectionInlineStyle = ($isAnimated || $bgIsVideo || $hasSlideMedia) ? '' : $bgStyle;
+                $pageSectionClass = 'relative flex min-h-full min-h-dvh w-full snap-start snap-always flex-col justify-center px-6 py-12'.(($isAnimated || $bgIsVideo) ? ' overflow-hidden' : '');
+                $cardBaseClass = 'theme-surface my-auto shadow-sm relative '.($isAnimated ? 'inv-card-elevated z-20' : 'z-10');
+                $ornamentTone = ($bgMedia || $hasSlideMedia) ? 'light' : 'accent';
+                $coverSlotMedia = $coverMedia ?? $backgrounds->get('cover');
+                $coverIsVideo = $coverSlotMedia && $coverSlotMedia->isVideo();
+                $coverHasBackdrop = $isAnimated || $coverIsVideo || $bgSlideshow;
+                $coverBgStyle = ($coverMedia && ! $coverMedia->isVideo())
                     ? "background-image: linear-gradient(var(--color-overlay), var(--color-overlay)), url('".e($coverMedia->url())."'); background-size: cover; background-position: center;"
                     : ($bgStyle ?: 'background: linear-gradient(var(--color-overlay), var(--color-overlay)), linear-gradient(155deg, var(--color-primary), var(--color-accent));');
             @endphp
@@ -283,10 +338,19 @@
                     class="{{ $isAnimated
                         ? 'inv-cover-stage fixed inset-0 z-30 flex min-h-full min-h-dvh w-full flex-col items-center justify-between px-6 py-12 text-center text-white overflow-hidden'
                         : 'relative flex min-h-full min-h-dvh w-full snap-start snap-always flex-col items-center justify-between px-6 py-12 text-center text-white overflow-hidden' }}"
-                    @if (! $isAnimated) style="{{ $coverBgStyle }}" @endif
+                    @if (! $coverHasBackdrop) style="{{ $coverBgStyle }}" @endif
                 >
+                    @if ($coverHasBackdrop)
+                        @include('invitations.partials.section-backdrop', [
+                            'media' => $coverSlotMedia,
+                            'isAnimated' => $isAnimated,
+                            'isCover' => true,
+                            'bgSlideshow' => $bgSlideshow,
+                            'galleryUrls' => $galleryUrls,
+                            'sectionOffset' => 0,
+                        ])
+                    @endif
                     @if ($isAnimated)
-                        <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $coverBgStyle }}" aria-hidden="true"></div>
                         @include('invitations.partials.animated-ornaments', ['type' => 'garden-full', 'template' => $animationTemplateValue])
                         @include('invitations.partials.animated-ornaments', ['type' => 'cover-arch', 'template' => $animationTemplateValue])
                         @include('invitations.partials.animated-ornaments', ['type' => 'petals', 'template' => $animationTemplateValue])
@@ -345,10 +409,10 @@
             @elseif ($sKey === 'quote')
                 <!-- 2. KUTIPAN, MONOGRAM & HASHTAG -->
                 <section id="section-quote" data-page-section="true" class="{{ $pageSectionClass }} text-center" style="{{ $sectionInlineStyle }}">
+                    @if ($sectionHasBackdrop)
+                        @include('invitations.partials.section-backdrop', ['media' => $bgMedia, 'isAnimated' => $isAnimated, 'isCover' => false, 'bgSlideshow' => $bgSlideshow, 'galleryUrls' => $galleryUrls, 'sectionOffset' => $sectionIdx])
+                    @endif
                     @if ($isAnimated)
-                        @if ($bgMedia)
-                            <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $bgStyle }}" aria-hidden="true"></div>
-                        @endif
                         @include('invitations.partials.animated-ornaments', ['type' => 'garden-full', 'template' => $animationTemplateValue])
                     @endif
                     <div class="{{ $cardBaseClass }} p-7 {{ $isAnimated ? 'mx-3 rounded-t-[3.2rem]' : '' }}" style="border: 1px solid color-mix(in srgb, var(--color-accent) 36%, transparent);">
@@ -384,10 +448,10 @@
             @elseif ($sKey === 'groom')
                 <!-- 3. MEMPELAI PRIA -->
                 <section id="section-groom" data-page-section="true" class="{{ $pageSectionClass }} text-center" style="{{ $sectionInlineStyle }}">
+                    @if ($sectionHasBackdrop)
+                        @include('invitations.partials.section-backdrop', ['media' => $bgMedia, 'isAnimated' => $isAnimated, 'isCover' => false, 'bgSlideshow' => $bgSlideshow, 'galleryUrls' => $galleryUrls, 'sectionOffset' => $sectionIdx])
+                    @endif
                     @if ($isAnimated)
-                        @if ($bgMedia)
-                            <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $bgStyle }}" aria-hidden="true"></div>
-                        @endif
                         @include('invitations.partials.animated-ornaments', ['type' => 'garden-full', 'template' => $animationTemplateValue])
                     @endif
                     <div class="{{ $cardBaseClass }} p-7 {{ $isAnimated ? 'mx-3 rounded-t-[3.2rem]' : '' }}">
@@ -449,10 +513,10 @@
             @elseif ($sKey === 'bride')
                 <!-- 4. MEMPELAI WANITA -->
                 <section id="section-bride" data-page-section="true" class="{{ $pageSectionClass }} text-center" style="{{ $sectionInlineStyle }}">
+                    @if ($sectionHasBackdrop)
+                        @include('invitations.partials.section-backdrop', ['media' => $bgMedia, 'isAnimated' => $isAnimated, 'isCover' => false, 'bgSlideshow' => $bgSlideshow, 'galleryUrls' => $galleryUrls, 'sectionOffset' => $sectionIdx])
+                    @endif
                     @if ($isAnimated)
-                        @if ($bgMedia)
-                            <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $bgStyle }}" aria-hidden="true"></div>
-                        @endif
                         @include('invitations.partials.animated-ornaments', ['type' => 'garden-full', 'template' => $animationTemplateValue])
                     @endif
                     <div class="{{ $cardBaseClass }} p-7 {{ $isAnimated ? 'mx-3 rounded-t-[3.2rem]' : '' }}">
@@ -514,10 +578,10 @@
             @elseif ($sKey === 'countdown')
                 <!-- 5. COUNTDOWN & SIMPAN TANGGAL -->
                 <section id="section-countdown" data-page-section="true" class="{{ $pageSectionClass }} text-center" style="{{ $sectionInlineStyle }}">
+                    @if ($sectionHasBackdrop)
+                        @include('invitations.partials.section-backdrop', ['media' => $bgMedia, 'isAnimated' => $isAnimated, 'isCover' => false, 'bgSlideshow' => $bgSlideshow, 'galleryUrls' => $galleryUrls, 'sectionOffset' => $sectionIdx])
+                    @endif
                     @if ($isAnimated)
-                        @if ($bgMedia)
-                            <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $bgStyle }}" aria-hidden="true"></div>
-                        @endif
                         @include('invitations.partials.animated-ornaments', ['type' => 'garden-full', 'template' => $animationTemplateValue])
                     @endif
                     <div class="{{ $cardBaseClass }} p-6 {{ $isAnimated ? 'mx-3 rounded-t-[3rem]' : '' }}">
@@ -572,13 +636,13 @@
             @elseif ($sKey === 'events')
                 <!-- 6. RANGKAIAN SESI ACARA -->
                 <section id="section-events" data-page-section="true" class="{{ $pageSectionClass }}" style="{{ $sectionInlineStyle }}">
+                    @if ($sectionHasBackdrop)
+                        @include('invitations.partials.section-backdrop', ['media' => $bgMedia, 'isAnimated' => $isAnimated, 'isCover' => false, 'bgSlideshow' => $bgSlideshow, 'galleryUrls' => $galleryUrls, 'sectionOffset' => $sectionIdx])
+                    @endif
                     @if ($isAnimated)
-                        @if ($bgMedia)
-                            <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $bgStyle }}" aria-hidden="true"></div>
-                        @endif
                         @include('invitations.partials.animated-ornaments', ['type' => 'garden-soft', 'template' => $animationTemplateValue])
                     @endif
-                    <div class="my-auto w-full {{ $isAnimated ? 'relative z-20' : '' }}">
+                    <div class="my-auto w-full relative {{ $isAnimated ? 'z-20' : 'z-10' }}">
                         <div class="mb-6 text-center" data-anim="fade-down">
                             <p class="text-[11px] font-semibold uppercase tracking-[0.22em] theme-muted-text">Rangkaian Acara</p>
                             <h2 class="mt-1 font-heading text-2xl font-bold theme-primary-text">Waktu &amp; Lokasi</h2>
@@ -630,10 +694,10 @@
             @elseif ($sKey === 'rsvp')
                 <!-- 7. FORM RSVP & UCAPAN -->
                 <section id="section-rsvp" data-page-section="true" class="{{ $pageSectionClass }}" style="{{ $sectionInlineStyle }}">
+                    @if ($sectionHasBackdrop)
+                        @include('invitations.partials.section-backdrop', ['media' => $bgMedia, 'isAnimated' => $isAnimated, 'isCover' => false, 'bgSlideshow' => $bgSlideshow, 'galleryUrls' => $galleryUrls, 'sectionOffset' => $sectionIdx])
+                    @endif
                     @if ($isAnimated)
-                        @if ($bgMedia)
-                            <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $bgStyle }}" aria-hidden="true"></div>
-                        @endif
                         @include('invitations.partials.animated-ornaments', ['type' => 'garden-soft', 'template' => $animationTemplateValue])
                     @endif
                     <div class="{{ $cardBaseClass }} p-6" data-anim="fade-up" data-anim-delay="100">
@@ -799,13 +863,13 @@
             @elseif ($sKey === 'wishes')
                 <!-- 8. DAFTAR UCAPAN & DOA (Paginasi + Waktu Relatif) -->
                 <section id="section-wishes" data-page-section="true" class="{{ $pageSectionClass }}" style="{{ $sectionInlineStyle }}">
+                    @if ($sectionHasBackdrop)
+                        @include('invitations.partials.section-backdrop', ['media' => $bgMedia, 'isAnimated' => $isAnimated, 'isCover' => false, 'bgSlideshow' => $bgSlideshow, 'galleryUrls' => $galleryUrls, 'sectionOffset' => $sectionIdx])
+                    @endif
                     @if ($isAnimated)
-                        @if ($bgMedia)
-                            <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $bgStyle }}" aria-hidden="true"></div>
-                        @endif
                         @include('invitations.partials.animated-ornaments', ['type' => 'garden-soft', 'template' => $animationTemplateValue])
                     @endif
-                    <div class="my-auto w-full {{ $isAnimated ? 'relative z-20' : '' }}">
+                    <div class="my-auto w-full relative {{ $isAnimated ? 'z-20' : 'z-10' }}">
                         <div class="mb-5 text-center" data-anim="fade-down">
                             <p class="text-[11px] font-semibold uppercase tracking-[0.22em] theme-muted-text">Doa &amp; Harapan</p>
                             <h2 class="mt-1 font-heading text-2xl font-bold theme-primary-text">Ucapan Tamu</h2>
@@ -844,13 +908,13 @@
             @elseif ($sKey === 'gallery')
                 <!-- 9. GALERI GESER HORIZONTAL + LIGHTBOX + CERITA CINTA -->
                 <section id="section-gallery" data-page-section="true" class="{{ $pageSectionClass }}" style="{{ $sectionInlineStyle }}">
+                    @if ($sectionHasBackdrop)
+                        @include('invitations.partials.section-backdrop', ['media' => $bgMedia, 'isAnimated' => $isAnimated, 'isCover' => false, 'bgSlideshow' => $bgSlideshow, 'galleryUrls' => $galleryUrls, 'sectionOffset' => $sectionIdx])
+                    @endif
                     @if ($isAnimated)
-                        @if ($bgMedia)
-                            <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $bgStyle }}" aria-hidden="true"></div>
-                        @endif
                         @include('invitations.partials.animated-ornaments', ['type' => 'garden-soft', 'template' => $animationTemplateValue])
                     @endif
-                    <div class="my-auto w-full {{ $isAnimated ? 'relative z-20' : '' }}">
+                    <div class="my-auto w-full relative {{ $isAnimated ? 'z-20' : 'z-10' }}">
                         @if (count($content['stories']) > 0)
                             <div class="mb-8">
                                 <div class="mb-4 text-center" data-anim="fade-down">
@@ -910,13 +974,13 @@
             @elseif ($sKey === 'gift')
                 <!-- 10. HADIAH: KARTU REKENING + OPSIONAL QRIS -->
                 <section id="section-gift" data-page-section="true" class="{{ $pageSectionClass }} text-center" style="{{ $sectionInlineStyle }}">
+                    @if ($sectionHasBackdrop)
+                        @include('invitations.partials.section-backdrop', ['media' => $bgMedia, 'isAnimated' => $isAnimated, 'isCover' => false, 'bgSlideshow' => $bgSlideshow, 'galleryUrls' => $galleryUrls, 'sectionOffset' => $sectionIdx])
+                    @endif
                     @if ($isAnimated)
-                        @if ($bgMedia)
-                            <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $bgStyle }}" aria-hidden="true"></div>
-                        @endif
                         @include('invitations.partials.animated-ornaments', ['type' => 'garden-soft', 'template' => $animationTemplateValue])
                     @endif
-                    <div class="my-auto w-full {{ $isAnimated ? 'relative z-20' : '' }}">
+                    <div class="my-auto w-full relative {{ $isAnimated ? 'z-20' : 'z-10' }}">
                         <div class="mb-5" data-anim="fade-down">
                             <p class="text-[11px] font-semibold uppercase tracking-[0.22em] theme-muted-text">Tanda Kasih</p>
                             <h2 class="mt-1 font-heading text-2xl font-bold theme-primary-text">Hadiah Digital</h2>
@@ -960,10 +1024,10 @@
             @elseif ($sKey === 'closing')
                 <!-- 11. PENUTUP -->
                 <section id="section-closing" data-page-section="true" class="{{ $pageSectionClass }} text-center" style="{{ $sectionInlineStyle }}">
+                    @if ($sectionHasBackdrop)
+                        @include('invitations.partials.section-backdrop', ['media' => $bgMedia, 'isAnimated' => $isAnimated, 'isCover' => false, 'bgSlideshow' => $bgSlideshow, 'galleryUrls' => $galleryUrls, 'sectionOffset' => $sectionIdx])
+                    @endif
                     @if ($isAnimated)
-                        @if ($bgMedia)
-                            <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $bgStyle }}" aria-hidden="true"></div>
-                        @endif
                         @include('invitations.partials.animated-ornaments', ['type' => 'garden-full', 'template' => $animationTemplateValue])
                     @endif
                     <div class="{{ $cardBaseClass }} p-7 {{ $isAnimated ? 'mx-3 rounded-t-[3.2rem]' : '' }}">
@@ -1012,10 +1076,38 @@
     </div>
 
     <script>
-        function publicInvitation({ eventId, initiallyOpened, isAnimated = false, countdownTarget, tracks, gallery }) {
+        function publicInvitation({
+            eventId,
+            initiallyOpened,
+            isAnimated = false,
+            slideTransition = 'fade',
+            autoPlaySeconds = 0,
+            bgSlideshow = false,
+            bgSlideshowSeconds = 5,
+            bgSlideTotal = 1,
+            textEffect = 'elegance',
+            textSpeed = 'normal',
+            countdownTarget,
+            tracks,
+            gallery,
+        }) {
             return {
                 opened: Boolean(initiallyOpened),
                 isAnimated: Boolean(isAnimated),
+                slideTransition: slideTransition || 'fade',
+                autoPlaySeconds: Number(autoPlaySeconds) || 0,
+                autoPlayPaused: false,
+                autoPlayTimer: null,
+                bgSlideshow: Boolean(bgSlideshow),
+                bgSlideshowSeconds: Math.max(3, Number(bgSlideshowSeconds) || 5),
+                bgSlideTotal: Math.max(1, Number(bgSlideTotal) || 1),
+                bgSlideIndex: 0,
+                bgSlideTimer: null,
+                textEffect: textEffect || 'elegance',
+                textSpeed: textSpeed || 'normal',
+                transitionVeil: false,
+                transitionVeilTimer: null,
+                prefersReducedMotion: typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
                 sectionObserver: null,
                 tracks: tracks,
                 selectedTrackId: tracks[0]?.id ?? null,
@@ -1056,6 +1148,10 @@
                     }
                     if (this.isAnimated) {
                         this.setupSectionAnimations();
+                        this.startBgSlideshow();
+                        if (this.opened) {
+                            this.startAutoPlay();
+                        }
                     }
                 },
 
@@ -1067,13 +1163,13 @@
                     if (coverEl && !this.opened) {
                         requestAnimationFrame(() => {
                             requestAnimationFrame(() => {
-                                coverEl.classList.add('is-in-view');
+                                this.enterSection(coverEl);
                             });
                         });
                     }
 
                     if (typeof IntersectionObserver === 'undefined') {
-                        scroller.querySelectorAll('[data-page-section]').forEach((el) => el.classList.add('is-in-view'));
+                        scroller.querySelectorAll('[data-page-section]').forEach((el) => this.enterSection(el));
                         return;
                     }
 
@@ -1087,9 +1183,9 @@
                             entries.forEach((entry) => {
                                 if (entry.target.id === 'section-cover') return;
                                 if (entry.intersectionRatio >= 0.4) {
-                                    entry.target.classList.add('is-in-view');
+                                    this.enterSection(entry.target);
                                 } else if (entry.intersectionRatio < 0.08) {
-                                    entry.target.classList.remove('is-in-view');
+                                    this.leaveSection(entry.target);
                                 }
                             });
                         },
@@ -1110,6 +1206,65 @@
                     }
                 },
 
+                enterSection(el) {
+                    if (!el) return;
+                    const alreadyActive = el.classList.contains('is-in-view');
+                    el.classList.add('is-in-view');
+                    if (!alreadyActive && this.isAnimated && this.textEffect === 'typewriter' && !this.prefersReducedMotion) {
+                        this.runSectionTypewriter(el);
+                    }
+                },
+
+                leaveSection(el) {
+                    if (!el) return;
+                    el.classList.remove('is-in-view');
+                    if (this.isAnimated && this.textEffect === 'typewriter') {
+                        this.resetSectionTypewriter(el);
+                    }
+                },
+
+                runSectionTypewriter(sectionEl) {
+                    const speedMap = { fast: 24, normal: 38, slow: 58 };
+                    const stepMs = speedMap[this.textSpeed] ?? 38;
+                    const targets = Array.from(sectionEl.querySelectorAll('h1, h2, blockquote'))
+                        .filter((el) => !el.hasAttribute('x-text') && el.children.length === 0);
+
+                    targets.forEach((el, idx) => {
+                        if (typeof el.dataset.twFull === 'undefined') {
+                            el.dataset.twFull = (el.textContent || '').trim();
+                        }
+                        const fullText = el.dataset.twFull;
+                        if (!fullText) return;
+
+                        clearTimeout(el._twTimer);
+                        el.textContent = '';
+                        el.classList.add('inv-tw-caret');
+
+                        let cursor = 0;
+                        const tick = () => {
+                            cursor += 1;
+                            el.textContent = fullText.slice(0, cursor);
+                            if (cursor < fullText.length) {
+                                el._twTimer = setTimeout(tick, stepMs);
+                            } else {
+                                el.classList.remove('inv-tw-caret');
+                            }
+                        };
+
+                        el._twTimer = setTimeout(tick, 120 + (idx * 160));
+                    });
+                },
+
+                resetSectionTypewriter(sectionEl) {
+                    sectionEl.querySelectorAll('h1, h2, blockquote').forEach((el) => {
+                        clearTimeout(el._twTimer);
+                        el.classList.remove('inv-tw-caret');
+                        if (typeof el.dataset.twFull !== 'undefined') {
+                            el.textContent = el.dataset.twFull;
+                        }
+                    });
+                },
+
                 activateVisibleSection() {
                     if (!this.isAnimated) return;
                     const scroller = this.$refs.pageScroller;
@@ -1123,9 +1278,58 @@
                     if (active) {
                         requestAnimationFrame(() => {
                             requestAnimationFrame(() => {
-                                active.classList.add('is-in-view');
+                                this.enterSection(active);
                             });
                         });
+                    }
+                },
+
+                triggerTransitionVeil() {
+                    if (!this.isAnimated || this.slideTransition !== 'fade' || this.prefersReducedMotion) return;
+                    this.transitionVeil = true;
+                    clearTimeout(this.transitionVeilTimer);
+                    this.transitionVeilTimer = setTimeout(() => {
+                        this.transitionVeil = false;
+                    }, 260);
+                },
+
+                startBgSlideshow() {
+                    clearInterval(this.bgSlideTimer);
+                    if (!this.isAnimated || !this.bgSlideshow || this.bgSlideTotal <= 1) return;
+                    this.bgSlideTimer = setInterval(() => {
+                        if (!document.hidden) {
+                            this.bgSlideIndex = (this.bgSlideIndex + 1) % this.bgSlideTotal;
+                        }
+                    }, this.bgSlideshowSeconds * 1000);
+                },
+
+                startAutoPlay() {
+                    clearInterval(this.autoPlayTimer);
+                    if (!this.isAnimated || this.autoPlaySeconds <= 0) return;
+                    this.autoPlayPaused = false;
+                    this.autoPlayTimer = setInterval(() => {
+                        if (!this.opened || this.autoPlayPaused || this.lightboxOpen || document.hidden) return;
+                        const activeTag = document.activeElement?.tagName;
+                        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag)) return;
+
+                        const scroller = this.$refs.pageScroller;
+                        if (!scroller) return;
+                        const sections = Array.from(scroller.querySelectorAll('[data-page-section="true"]'))
+                            .filter((el) => el.id !== 'section-cover');
+                        if (sections.length <= 1) return;
+
+                        const currentIdx = this.findCurrentSectionIndex(sections, scroller.scrollTop, scroller.clientHeight || window.innerHeight);
+                        const nextIdx = (currentIdx + 1) % sections.length;
+                        this.scrollToElement(sections[nextIdx]);
+                    }, this.autoPlaySeconds * 1000);
+                },
+
+                toggleAutoPlay() {
+                    if (this.autoPlaySeconds <= 0) return;
+                    if (this.autoPlayPaused) {
+                        this.startAutoPlay();
+                    } else {
+                        this.autoPlayPaused = true;
                     }
                 },
 
@@ -1137,6 +1341,8 @@
                     if (this._onScrollEndCleanup) {
                         this._onScrollEndCleanup();
                     }
+
+                    this.triggerTransitionVeil();
 
                     const targetTop = el.offsetTop;
                     scroller.style.scrollSnapType = 'none';
@@ -1151,7 +1357,7 @@
                         }
                         scroller.style.scrollSnapType = '';
                         if (this.isAnimated) {
-                            el.classList.add('is-in-view');
+                            this.enterSection(el);
                         }
                     };
 
@@ -1330,6 +1536,8 @@
                         }
                         if (this.isAnimated) {
                             this.setupSectionAnimations();
+                            this.startBgSlideshow();
+                            this.startAutoPlay();
                             setTimeout(() => this.activateVisibleSection(), 160);
                         }
                     });

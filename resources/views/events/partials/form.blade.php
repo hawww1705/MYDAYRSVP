@@ -9,6 +9,7 @@
         name: @js($initialName),
         slug: @js($initialSlug),
         slugTouched: @js($isEdit || old('slug') !== null),
+        invMode: @js(old('invitation_mode', $isEdit ? $event->invitationModeValue() : 'standard')),
         submitting: false,
         updateSlug() {
             if (!this.slugTouched) {
@@ -225,7 +226,7 @@
         </div>
 
         <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <div>
+            <div x-show="invMode === 'standard'">
                 <x-input-label for="theme_id" value="Tema Undangan (CSS Design Tokens)" />
                 <select
                     id="theme_id"
@@ -243,6 +244,11 @@
                 <x-input-error :messages="$errors->get('theme_id')" class="mt-1.5" />
             </div>
 
+            <div x-cloak x-show="invMode === 'animated'" class="rounded-xl border border-indigo-100 bg-indigo-50/40 px-4 py-3 text-xs text-slate-600">
+                <strong class="block text-indigo-950">Warna &amp; Font Mengikuti Template Animasi</strong>
+                Pengaturan Slide Show &amp; Efek Keluar Tulisan dapat diatur di <em>Editor Konten &rarr; Tab Tema &amp; Animasi</em> setelah event disimpan.
+            </div>
+
             <div class="flex items-end pb-2">
                 <label class="inline-flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-2.5 text-sm font-medium text-slate-700">
                     <input
@@ -257,7 +263,7 @@
             </div>
         </div>
 
-        <div x-data="{ invMode: @js(old('invitation_mode', $isEdit ? $event->invitationModeValue() : 'standard')) }" class="space-y-4">
+        <div class="space-y-4">
             <div>
                 <x-input-label value="Jenis Undangan (Standard vs Animasi)" />
                 <div class="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -346,8 +352,8 @@
             <x-input-error :messages="$errors->get('pax_rule')" class="mt-1.5" />
         </div>
 
-        <!-- Kustomisasi Token Tema CSS Variables per Event -->
-        <div x-data="{ openTokens: false }" class="rounded-xl border border-slate-200/80 bg-slate-50/70">
+        <!-- Kustomisasi Token Tema CSS Variables per Event (Hanya Mode Standard) -->
+        <div x-show="invMode === 'standard'" x-data="{ openTokens: false }" class="rounded-xl border border-slate-200/80 bg-slate-50/70">
             <button
                 type="button"
                 @click="openTokens = !openTokens"

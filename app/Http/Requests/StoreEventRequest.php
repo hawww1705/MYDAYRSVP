@@ -83,6 +83,7 @@ class StoreEventRequest extends FormRequest
             'pax_rule' => ['required', Rule::enum(PaxRule::class)],
             'invitation_mode' => ['required', Rule::enum(InvitationMode::class)],
             'animation_template' => ['required', Rule::enum(AnimationTemplate::class)],
+            'animation_settings' => ['nullable', 'array'],
             'allow_rsvp_without_code' => ['boolean'],
             'wish_moderation' => ['boolean'],
             'is_published' => ['boolean'],

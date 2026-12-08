@@ -432,3 +432,202 @@ test('event supports switching between standard and animated invitation mode wit
         ])
         ->assertSessionHasErrors(['invitation_mode', 'animation_template']);
 });
+
+test('animated mode locks color/font editing while saving slide show and text effects configuration', function () {
+    $org = Organization::factory()->create();
+    $admin = User::factory()->forOrganization($org)->create();
+    $eoTheme = Theme::factory()->create([
+        'organization_id' => $org->id,
+        'default_tokens' => [
+            '--color-primary' => '#FF0000',
+            '--color-accent' => '#00FF00',
+            '--color-bg' => '#111111',
+            '--color-surface' => '#222222',
+            '--color-text' => '#FFFFFF',
+            '--color-muted' => '#AAAAAA',
+            '--color-overlay' => 'rgba(0, 0, 0, 0.7)',
+            '--font-heading' => "'Playfair Display', Georgia, serif",
+            '--font-body' => "'Plus Jakarta Sans', system-ui, sans-serif",
+            '--radius' => '1rem',
+        ],
+    ]);
+
+    $event = Event::factory()->create([
+        'organization_id' => $org->id,
+        'slug' => 'anim-locked-theme-test',
+        'invitation_mode' => InvitationMode::Animated,
+        'animation_template' => AnimationTemplate::VintageGarden,
+        'theme_id' => null,
+        'theme_tokens' => AnimationTemplate::VintageGarden->defaultTokens(),
+    ]);
+
+    Media::withoutGlobalScopes()->create([
+        'organization_id' => $org->id,
+        'event_id' => $event->id,
+        'type' => 'image',
+        'collection' => MediaCollection::Gallery,
+        'disk' => 'public',
+        'file_path' => 'demo/gallery-1.webp',
+        'mime_type' => 'image/webp',
+        'file_size' => 1024,
+        'sort_order' => 1,
+    ]);
+    Media::withoutGlobalScopes()->create([
+        'organization_id' => $org->id,
+        'event_id' => $event->id,
+        'type' => 'image',
+        'collection' => MediaCollection::Gallery,
+        'disk' => 'public',
+        'file_path' => 'demo/gallery-2.webp',
+        'mime_type' => 'image/webp',
+        'file_size' => 1024,
+        'sort_order' => 2,
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('events.editor.show', ['event' => $event, 'panel' => 'theme']))
+        ->assertOk()
+        ->assertSee('Pengaturan Slide Show &amp; Efek Keluar Tulisan', false)
+        ->assertSee('Warna &amp; Font Template Terkunci', false);
+
+    // Simulasikan payload berisi override warna/theme_id -> harus diabaikan saat mode animated
+    $this->actingAs($admin)
+        ->patch(route('events.editor.theme', $event), [
+            'theme_id' => $eoTheme->id,
+            'invitation_mode' => InvitationMode::Animated->value,
+            'animation_template' => AnimationTemplate::CoquetteSketch->value,
+            'theme_tokens' => [
+                '--color-primary' => '#FF0000',
+                '--font-heading' => "'Comic Sans MS', serif",
+            ],
+            'animation_settings' => [
+                'slide_transition' => 'zoom',
+                'auto_play_seconds' => 8,
+                'bg_slideshow' => 1,
+                'bg_slideshow_seconds' => 5,
+                'text_effect' => 'typewriter',
+                'text_speed' => 'fast',
+            ],
+        ])
+        ->assertRedirect(route('events.editor.show', ['event' => $event, 'panel' => 'theme']));
+
+    $fresh = $event->fresh();
+
+    expect($fresh->theme_id)->toBeNull()
+        ->and($fresh->animation_template)->toBe(AnimationTemplate::CoquetteSketch)
+        ->and($fresh->theme_tokens)->toEqual(AnimationTemplate::CoquetteSketch->defaultTokens())
+        ->and($fresh->resolvedAnimationSettings())->toBe([
+            'slide_transition' => 'zoom',
+            'auto_play_seconds' => 8,
+            'bg_slideshow' => true,
+            'bg_slideshow_seconds' => 5,
+            'text_effect' => 'typewriter',
+            'text_speed' => 'fast',
+        ]);
+
+    $this->get('/i/anim-locked-theme-test')
+        ->assertOk()
+        ->assertSee('data-animation-template="coquette-sketch"', false)
+        ->assertSee('data-text-effect="typewriter"', false)
+        ->assertSee('data-text-speed="fast"', false)
+        ->assertSee('data-slide-transition="zoom"', false)
+        ->assertSee('data-auto-play-seconds="8"', false)
+        ->assertSee('data-bg-slideshow="true"', false)
+        ->assertSee('inv-fx-typewriter inv-speed-fast inv-trans-zoom', false)
+        ->assertSee('inv-bg-slide', false)
+        ->assertSee('Jeda Slide', false)
+        ->assertDontSee('#FF0000', false);
+});
+
+test('cover and section video backgrounds upload safely and render on both animated and standard invitations', function () {
+    Storage::fake('public');
+
+    $org = Organization::factory()->create();
+    $admin = User::factory()->forOrganization($org)->create();
+    $event = Event::factory()->create([
+        'organization_id' => $org->id,
+        'slug' => 'video-bg-wedding',
+        'invitation_mode' => InvitationMode::Animated,
+        'animation_template' => AnimationTemplate::VintageGarden,
+    ]);
+
+    $mp4Binary = "\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom\x00\x00\x00\x08free";
+    $webmBinary = "\x1A\x45\xDF\xA3\x9F\x42\x86\x81\x01\x42\xF7\x81\x01\x42\xF2\x81\x04\x42\xF3\x81\x08\x42\x82\x84webm\x42\x87\x81\x02\x42\x85\x81\x02";
+
+    $mp4Upload = UploadedFile::fake()->createWithContent('cover-bg.mp4', $mp4Binary);
+    $webmUpload = UploadedFile::fake()->createWithContent('quote-bg.webm', $webmBinary);
+    $maliciousUpload = UploadedFile::fake()->createWithContent('fake-script.mp4', "<?php echo 'evil'; ?>");
+
+    // 1. Upload video sampul MP4
+    $this->actingAs($admin)
+        ->post(route('events.media.store', $event), [
+            'collection' => MediaCollection::Cover->value,
+            'file' => $mp4Upload,
+        ])
+        ->assertRedirect(route('events.editor.show', ['event' => $event, 'panel' => 'media']));
+
+    $coverVideo = Media::withoutGlobalScopes()
+        ->where('event_id', $event->id)
+        ->where('collection', MediaCollection::Cover)
+        ->first();
+
+    expect($coverVideo)->not->toBeNull()
+        ->and($coverVideo->type)->toBe('video')
+        ->and($coverVideo->mime_type)->toBe('video/mp4')
+        ->and($coverVideo->isVideo())->toBeTrue();
+    Storage::disk('public')->assertExists($coverVideo->file_path);
+
+    // 2. Upload video latar section quote WebM
+    $this->actingAs($admin)
+        ->post(route('events.media.store', $event), [
+            'collection' => MediaCollection::Background->value,
+            'section_key' => 'quote',
+            'file' => $webmUpload,
+        ])
+        ->assertRedirect(route('events.editor.show', ['event' => $event, 'panel' => 'media']));
+
+    $quoteVideo = Media::withoutGlobalScopes()
+        ->where('event_id', $event->id)
+        ->where('collection', MediaCollection::Background)
+        ->where('section_key', 'quote')
+        ->first();
+
+    expect($quoteVideo)->not->toBeNull()
+        ->and($quoteVideo->type)->toBe('video')
+        ->and($quoteVideo->mime_type)->toBe('video/webm');
+    Storage::disk('public')->assertExists($quoteVideo->file_path);
+
+    // 3. Tolak payload PHP/HTML yang menyamar sebagai .mp4
+    $this->actingAs($admin)
+        ->post(route('events.media.store', $event), [
+            'collection' => MediaCollection::Cover->value,
+            'file' => $maliciousUpload,
+        ])
+        ->assertSessionHasErrors('file');
+
+    expect(Media::withoutGlobalScopes()->where('event_id', $event->id)->count())->toBe(2);
+
+    // 4. Panel Media admin menampilkan preview video & batas MP4/WebM
+    $this->actingAs($admin)
+        ->get(route('events.editor.show', ['event' => $event, 'panel' => 'media']))
+        ->assertOk()
+        ->assertSee('Foto / Video Sampul (Cover)')
+        ->assertSee('<video', false);
+
+    // 5. Halaman publik Animated merender tag <video> cover & section
+    $this->get('/i/video-bg-wedding')
+        ->assertOk()
+        ->assertSee('<video', false)
+        ->assertSee('type="video/mp4"', false)
+        ->assertSee('type="video/webm"', false);
+
+    // 6. Halaman publik Standard juga mendukung latar video
+    $event->update(['invitation_mode' => InvitationMode::Standard]);
+
+    $this->get('/i/video-bg-wedding')
+        ->assertOk()
+        ->assertSee('data-invitation-mode="standard"', false)
+        ->assertSee('<video', false)
+        ->assertSee('type="video/mp4"', false)
+        ->assertSee('type="video/webm"', false);
+});
