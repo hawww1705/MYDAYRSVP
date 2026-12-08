@@ -351,7 +351,11 @@ test('event supports switching between standard and animated invitation mode acr
         ->assertSee('data-invitation-mode="animated"', false)
         ->assertSee('inv-animated', false)
         ->assertSee('inv-bg-kenburns', false)
-        ->assertSee('inv-ornament-tl', false)
+        ->assertSee('inv-curtain-left', false)
+        ->assertSee('side-garland.webp', false)
+        ->assertSee('bottom-bouquet.webp', false)
+        ->assertSee('top-vines.webp', false)
+        ->assertSee('inv-butterfly', false)
         ->assertSee('inv-petal', false)
         ->assertSee('inv-arch-frame', false)
         ->assertSee('inv-btn-shimmer', false)
@@ -385,7 +389,8 @@ test('event supports switching between standard and animated invitation mode acr
         ->assertSee('inv-standard', false)
         ->assertDontSee('inv-animated', false)
         ->assertDontSee('inv-bg-kenburns', false)
-        ->assertDontSee('inv-ornament-tl', false)
+        ->assertDontSee('inv-curtain-left', false)
+        ->assertDontSee('inv-butterfly', false)
         ->assertDontSee('inv-vinyl-disc', false);
 
     // 5. Nilai invitation_mode tidak valid ditolak validasi

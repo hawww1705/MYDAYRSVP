@@ -658,13 +658,16 @@
                     <div class="relative min-h-[540px]" style="background-color: var(--color-bg); color: var(--color-text); font-family: var(--font-body);">
                         <div class="relative overflow-hidden px-5 py-12 text-center text-white" style="background: linear-gradient(var(--color-overlay), var(--color-overlay)), linear-gradient(135deg, var(--color-primary), var(--color-accent));">
                             <template x-if="invitationMode === 'animated'">
-                                <div class="pointer-events-none absolute inset-3 rounded-t-[110px] rounded-b-2xl border border-white/30"></div>
-                            </template>
-                            <template x-if="invitationMode === 'animated'">
-                                <div class="pointer-events-none absolute inset-0">
-                                    <span class="inv-preview-petal left-6 top-8"></span>
-                                    <span class="inv-preview-petal right-8 top-14" style="animation-delay: 1.2s;"></span>
-                                    <span class="inv-preview-petal left-1/3 top-20" style="animation-delay: 2.1s;"></span>
+                                <div class="pointer-events-none absolute inset-0 overflow-hidden">
+                                    <img src="{{ asset('images/animated/side-garland.webp') }}" alt="" class="inv-garland-img-l absolute inset-y-0 -left-2 h-full w-auto max-w-none opacity-90" />
+                                    <div class="absolute inset-y-0 -right-2 h-full -scale-x-100">
+                                        <img src="{{ asset('images/animated/side-garland.webp') }}" alt="" class="inv-garland-img-r h-full w-auto max-w-none opacity-90" />
+                                    </div>
+                                    <img src="{{ asset('images/animated/top-vines.webp') }}" alt="" class="inv-vines-img absolute inset-x-0 -top-1 max-h-16 w-full object-contain object-top opacity-90" />
+                                    <div class="absolute inset-3 rounded-t-[110px] rounded-b-2xl border border-white/35"></div>
+                                    <span class="inv-preview-petal left-8 top-10"></span>
+                                    <span class="inv-preview-petal right-10 top-16" style="animation-delay: 1.1s;"></span>
+                                    <span class="inv-preview-petal left-1/3 top-24" style="animation-delay: 2.0s;"></span>
                                 </div>
                             </template>
                             <p class="relative z-10 text-[10px] uppercase tracking-[0.25em] opacity-85">Undangan Pernikahan</p>

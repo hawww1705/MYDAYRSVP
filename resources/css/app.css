@@ -7,7 +7,7 @@
 }
 
 /* ==========================================================================
-   Undangan Mode Animasi (Katsudoto-inspired luxury motion & ornaments)
+   Undangan Mode Animasi — "Rame & Hidup ala Katsudoto"
    Seluruh efek di bawah hanya aktif saat root memiliki kelas `.inv-animated`
    sehingga Mode Standard tetap 100% bersih & ringan.
    ========================================================================== */
@@ -17,7 +17,49 @@
         transform: scale(1) translate3d(0, 0, 0);
     }
     100% {
-        transform: scale(1.08) translate3d(0, -1.2%, 0);
+        transform: scale(1.09) translate3d(0, -1.5%, 0);
+    }
+}
+
+@keyframes invGardenSwayL {
+    0% {
+        transform: rotate(-1.8deg) translate3d(0, 0, 0);
+    }
+    50% {
+        transform: rotate(1.6deg) translate3d(4px, 3px, 0);
+    }
+    100% {
+        transform: rotate(-1.2deg) translate3d(1px, -3px, 0);
+    }
+}
+
+@keyframes invGardenSwayR {
+    0% {
+        transform: rotate(1.6deg) translate3d(0, 0, 0);
+    }
+    50% {
+        transform: rotate(-1.8deg) translate3d(3px, 3px, 0);
+    }
+    100% {
+        transform: rotate(1.2deg) translate3d(1px, -3px, 0);
+    }
+}
+
+@keyframes invVinePendulum {
+    0% {
+        transform: rotate(-1.4deg) translate3d(0, 0, 0);
+    }
+    100% {
+        transform: rotate(1.4deg) translate3d(0, 4px, 0);
+    }
+}
+
+@keyframes invBouquetBreathe {
+    0%, 100% {
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+    50% {
+        transform: translate3d(0, -4px, 0) scale(1.022);
     }
 }
 
@@ -48,35 +90,133 @@
     }
 }
 
-@keyframes invPetalDrift {
+@keyframes invPetalTumble {
     0% {
-        transform: translate3d(0, -10%, 0) rotate(0deg);
+        transform: translate3d(0, -12%, 0) rotateX(0deg) rotateY(0deg) rotateZ(0deg);
         opacity: 0;
     }
-    12% {
-        opacity: 0.72;
+    10% {
+        opacity: var(--petal-alpha, 0.82);
     }
-    50% {
-        transform: translate3d(26px, 48vh, 0) rotate(140deg);
-        opacity: 0.62;
+    35% {
+        transform: translate3d(34px, 32vh, 0) rotateX(110deg) rotateY(70deg) rotateZ(120deg);
+        opacity: var(--petal-alpha, 0.82);
     }
-    88% {
-        opacity: 0.45;
+    70% {
+        transform: translate3d(-24px, 72vh, 0) rotateX(230deg) rotateY(150deg) rotateZ(245deg);
+        opacity: 0.65;
+    }
+    92% {
+        opacity: 0.35;
     }
     100% {
-        transform: translate3d(-18px, 105vh, 0) rotate(300deg);
+        transform: translate3d(18px, 108vh, 0) rotateX(340deg) rotateY(220deg) rotateZ(370deg);
         opacity: 0;
     }
 }
 
-@keyframes invSparkleTwinkle {
+@keyframes invBokehRise {
+    0% {
+        transform: translate3d(0, 12px, 0) scale(0.55);
+        opacity: 0;
+    }
+    25% {
+        opacity: 0.85;
+    }
+    65% {
+        transform: translate3d(var(--bokeh-drift, 14px), -42px, 0) scale(1.18);
+        opacity: 0.7;
+    }
+    100% {
+        transform: translate3d(calc(var(--bokeh-drift, 14px) * -0.5), -96px, 0) scale(0.6);
+        opacity: 0;
+    }
+}
+
+@keyframes invWingFlapL {
     0%, 100% {
-        transform: scale(0.5) translate3d(0, 0, 0);
-        opacity: 0.15;
+        transform: rotateY(8deg);
     }
     50% {
-        transform: scale(1.15) translate3d(0, -10px, 0);
+        transform: rotateY(72deg);
+    }
+}
+
+@keyframes invWingFlapR {
+    0%, 100% {
+        transform: rotateY(-8deg);
+    }
+    50% {
+        transform: rotateY(-72deg);
+    }
+}
+
+@keyframes invFlyPathA {
+    0% {
+        transform: translate3d(-10%, 62vh, 0) rotate(14deg) scale(0.85);
+        opacity: 0;
+    }
+    8% {
+        opacity: 0.92;
+    }
+    30% {
+        transform: translate3d(30%, 42vh, 0) rotate(-8deg) scale(1);
+    }
+    58% {
+        transform: translate3d(72%, 26vh, 0) rotate(16deg) scale(0.92);
+    }
+    86% {
+        transform: translate3d(104%, 14vh, 0) rotate(-6deg) scale(0.84);
+        opacity: 0.9;
+    }
+    100% {
+        transform: translate3d(118%, 8vh, 0) rotate(10deg) scale(0.76);
+        opacity: 0;
+    }
+}
+
+@keyframes invFlyPathB {
+    0% {
+        transform: translate3d(108%, 74vh, 0) rotate(-18deg) scale(0.82);
+        opacity: 0;
+    }
+    10% {
+        opacity: 0.88;
+    }
+    38% {
+        transform: translate3d(62%, 56vh, 0) rotate(10deg) scale(0.98);
+    }
+    68% {
+        transform: translate3d(24%, 34vh, 0) rotate(-14deg) scale(0.9);
+    }
+    90% {
+        transform: translate3d(-8%, 18vh, 0) rotate(8deg) scale(0.8);
+        opacity: 0.82;
+    }
+    100% {
+        transform: translate3d(-20%, 12vh, 0) rotate(-10deg) scale(0.75);
+        opacity: 0;
+    }
+}
+
+@keyframes invFlyPathC {
+    0% {
+        transform: translate3d(18%, 88vh, 0) rotate(10deg) scale(0.72);
+        opacity: 0;
+    }
+    12% {
         opacity: 0.85;
+    }
+    45% {
+        transform: translate3d(78%, 62vh, 0) rotate(-14deg) scale(0.88);
+    }
+    76% {
+        transform: translate3d(38%, 22vh, 0) rotate(14deg) scale(0.82);
+        opacity: 0.85;
+    }
+    100% {
+        transform: translate3d(84%, -6vh, 0) rotate(-8deg) scale(0.7);
+        opacity: 0;
     }
 }
 
@@ -84,8 +224,8 @@
     0% {
         transform: translateX(-140%) skewX(-22deg);
     }
-    45%, 100% {
-        transform: translateX(240%) skewX(-22deg);
+    42%, 100% {
+        transform: translateX(250%) skewX(-22deg);
     }
 }
 
@@ -98,83 +238,241 @@
     }
 }
 
-@keyframes invVinylPulse {
-    0%, 100% {
-        box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 45%, transparent);
+@keyframes invHaloRotate {
+    from {
+        transform: rotate(0deg);
     }
-    50% {
-        box-shadow: 0 0 0 10px color-mix(in srgb, var(--color-accent) 0%, transparent);
+    to {
+        transform: rotate(360deg);
     }
 }
 
-/* Staggered per-element entrance triggered whenever a page section enters view */
+@keyframes invVinylPulse {
+    0%, 100% {
+        box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 52%, transparent);
+    }
+    50% {
+        box-shadow: 0 0 0 11px color-mix(in srgb, var(--color-accent) 0%, transparent);
+    }
+}
+
+@keyframes invNoteFloat {
+    0% {
+        transform: translate3d(0, 0, 0) scale(0.65) rotate(-10deg);
+        opacity: 0;
+    }
+    20% {
+        opacity: 0.95;
+    }
+    75% {
+        opacity: 0.7;
+    }
+    100% {
+        transform: translate3d(var(--note-x, 12px), -44px, 0) scale(1.1) rotate(14deg);
+        opacity: 0;
+    }
+}
+
+@keyframes invSecondPulse {
+    0%, 100% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.045);
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Staggered Per-Element Entrance Animations (replayed per active page)
+   -------------------------------------------------------------------------- */
 .inv-animated [data-page-section] [data-anim] {
     opacity: 0;
     will-change: opacity, transform;
-    transition-property: opacity, transform;
-    transition-duration: 0.28s;
+    transition-property: opacity, transform, letter-spacing;
+    transition-duration: 0.3s;
     transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     transition-delay: 0ms;
 }
 
 .inv-animated [data-page-section] [data-anim="fade-up"] {
-    transform: translate3d(0, 28px, 0);
+    transform: translate3d(0, 32px, 0);
 }
 
 .inv-animated [data-page-section] [data-anim="fade-down"] {
-    transform: translate3d(0, -24px, 0);
+    transform: translate3d(0, -28px, 0);
 }
 
 .inv-animated [data-page-section] [data-anim="zoom-in"] {
-    transform: scale(0.88);
+    transform: scale(0.84) translate3d(0, 12px, 0);
+}
+
+.inv-animated [data-page-section] [data-anim="title-reveal"] {
+    transform: translate3d(0, 22px, 0) scale(0.94);
+    letter-spacing: -0.02em;
 }
 
 .inv-animated [data-page-section] [data-anim="slide-left"] {
-    transform: translate3d(-28px, 0, 0);
+    transform: translate3d(-38px, 0, 0);
 }
 
 .inv-animated [data-page-section] [data-anim="slide-right"] {
-    transform: translate3d(28px, 0, 0);
+    transform: translate3d(38px, 0, 0);
 }
 
 .inv-animated [data-page-section] [data-anim="flip-up"] {
-    transform: translate3d(0, 22px, 0) scale(0.94);
+    transform: translate3d(0, 28px, 0) scale(0.9);
 }
 
 .inv-animated [data-page-section].is-in-view [data-anim] {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
-    transition-duration: 0.9s;
+    letter-spacing: normal;
+    transition-duration: 0.95s;
+}
+
+.inv-animated [data-page-section].is-in-view [data-anim="flip-up"],
+.inv-animated [data-page-section].is-in-view [data-anim="zoom-in"] {
+    transition-timing-function: cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 
 .inv-animated [data-page-section].is-in-view [data-anim-delay="100"] {
-    transition-delay: 100ms;
+    transition-delay: 110ms;
 }
 
 .inv-animated [data-page-section].is-in-view [data-anim-delay="200"] {
-    transition-delay: 200ms;
+    transition-delay: 220ms;
 }
 
 .inv-animated [data-page-section].is-in-view [data-anim-delay="300"] {
-    transition-delay: 300ms;
+    transition-delay: 330ms;
 }
 
 .inv-animated [data-page-section].is-in-view [data-anim-delay="420"] {
-    transition-delay: 420ms;
+    transition-delay: 450ms;
 }
 
 .inv-animated [data-page-section].is-in-view [data-anim-delay="540"] {
-    transition-delay: 540ms;
+    transition-delay: 570ms;
 }
 
 .inv-animated [data-page-section].is-in-view [data-anim-delay="660"] {
-    transition-delay: 660ms;
+    transition-delay: 690ms;
+}
+
+/* --------------------------------------------------------------------------
+   Lush Botanical Garden Stage Layers (Side Curtains, Top Vines, Bottom Bouquet)
+   -------------------------------------------------------------------------- */
+.inv-stage-wrap {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    z-index: 12;
+    overflow: hidden;
+}
+
+.inv-curtain-left,
+.inv-curtain-right,
+.inv-vines-top,
+.inv-bouquet-bottom {
+    position: absolute;
+    pointer-events: none;
+    will-change: transform, opacity;
+    transition: transform 1.05s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.85s ease-out;
+}
+
+/* Entrance bloom state before `.is-in-view` */
+.inv-animated [data-page-section]:not(.is-in-view) .inv-curtain-left {
+    opacity: 0;
+    transform: translate3d(-48px, 14px, 0) scale(0.94);
+}
+
+.inv-animated [data-page-section]:not(.is-in-view) .inv-curtain-right {
+    opacity: 0;
+    transform: translate3d(48px, 14px, 0) scale(0.94);
+}
+
+.inv-animated [data-page-section]:not(.is-in-view) .inv-vines-top {
+    opacity: 0;
+    transform: translate3d(0, -44px, 0) scale(0.96);
+}
+
+.inv-animated [data-page-section]:not(.is-in-view) .inv-bouquet-bottom {
+    opacity: 0;
+    transform: translate3d(0, 56px, 0) scale(0.92);
+}
+
+.inv-animated [data-page-section].is-in-view .inv-curtain-left,
+.inv-animated [data-page-section].is-in-view .inv-curtain-right,
+.inv-animated [data-page-section].is-in-view .inv-vines-top,
+.inv-animated [data-page-section].is-in-view .inv-bouquet-bottom,
+.inv-animated .inv-aside-active .inv-curtain-left,
+.inv-animated .inv-aside-active .inv-curtain-right,
+.inv-animated .inv-aside-active .inv-vines-top,
+.inv-animated .inv-aside-active .inv-bouquet-bottom {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* Continuous gentle breeze sway on inner img elements */
+.inv-garland-img-l {
+    transform-origin: left center;
+    filter: drop-shadow(0 6px 14px rgba(20, 12, 16, 0.22));
+    animation: invGardenSwayL 6.4s ease-in-out infinite alternate;
+}
+
+.inv-garland-img-r {
+    transform-origin: left center;
+    filter: drop-shadow(0 6px 14px rgba(20, 12, 16, 0.22));
+    animation: invGardenSwayR 6.9s ease-in-out infinite alternate;
+}
+
+.inv-vines-img {
+    transform-origin: top center;
+    filter: drop-shadow(0 5px 10px rgba(20, 12, 16, 0.2));
+    animation: invVinePendulum 5.8s ease-in-out infinite alternate;
+}
+
+.inv-bouquet-img {
+    transform-origin: bottom center;
+    filter: drop-shadow(0 -4px 12px rgba(20, 12, 16, 0.2));
+    animation: invBouquetBreathe 6.6s ease-in-out infinite;
+}
+
+/* Theatrical "Step Inside" parting curtains when Buka Undangan is clicked */
+.inv-cover-stage.is-parting .inv-curtain-left {
+    transform: translate3d(-92%, -4%, 0) rotate(-7deg) scale(1.06) !important;
+    opacity: 0 !important;
+    transition-duration: 0.85s !important;
+}
+
+.inv-cover-stage.is-parting .inv-curtain-right {
+    transform: translate3d(92%, -4%, 0) rotate(7deg) scale(1.06) !important;
+    opacity: 0 !important;
+    transition-duration: 0.85s !important;
+}
+
+.inv-cover-stage.is-parting .inv-vines-top {
+    transform: translate3d(0, -85%, 0) !important;
+    opacity: 0 !important;
+    transition-duration: 0.78s !important;
+}
+
+.inv-cover-stage.is-parting .inv-bouquet-bottom {
+    transform: translate3d(0, 82%, 0) !important;
+    opacity: 0 !important;
+    transition-duration: 0.78s !important;
+}
+
+.inv-cover-stage.is-parting .inv-cover-arch-door {
+    transform: scale(1.18) !important;
+    opacity: 0 !important;
+    transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.75s ease-out !important;
 }
 
 /* Ken Burns subtle living backdrop */
 .inv-animated .inv-bg-kenburns {
     will-change: transform;
-    animation: invKenBurns 18s ease-in-out infinite alternate;
+    animation: invKenBurns 17s ease-in-out infinite alternate;
     animation-play-state: paused;
 }
 
@@ -183,7 +481,7 @@
     animation-play-state: running;
 }
 
-/* Swaying botanical corner ornaments */
+/* Legacy corner helpers kept for subtle framing */
 .inv-ornament-tl {
     transform-origin: top left;
     animation: invSwayLeft 6.2s ease-in-out infinite alternate;
@@ -205,65 +503,142 @@
 }
 
 .inv-float-gentle {
-    animation: invGentleFloat 4.8s ease-in-out infinite;
+    animation: invGentleFloat 4.6s ease-in-out infinite;
 }
 
-/* Floating ambient petals & light sparkles */
+.inv-monogram-halo {
+    animation: invHaloRotate 26s linear infinite;
+}
+
+.inv-countdown-sec {
+    animation: invSecondPulse 1s ease-in-out infinite;
+}
+
+/* --------------------------------------------------------------------------
+   Multi-Depth Tumbling 3D Rose Petals & Glowing Firefly Bokeh
+   -------------------------------------------------------------------------- */
 .inv-petal {
     position: absolute;
-    top: -5%;
-    border-radius: 65% 35% 70% 30% / 55% 45% 55% 45%;
+    top: -8%;
+    border-radius: 70% 30% 68% 32% / 58% 42% 58% 42%;
     background: linear-gradient(
         135deg,
-        color-mix(in srgb, var(--color-accent) 78%, #ffffff),
-        color-mix(in srgb, var(--color-primary) 55%, #ffffff)
+        var(--petal-c1, #f7cfd9),
+        var(--petal-c2, #c96f85)
     );
-    box-shadow: 0 2px 8px color-mix(in srgb, var(--color-accent) 35%, transparent);
-    animation: invPetalDrift var(--petal-dur, 12s) linear infinite;
+    box-shadow: 0 3px 10px rgba(120, 38, 60, 0.2);
+    animation: invPetalTumble var(--petal-dur, 12s) linear infinite;
     will-change: transform, opacity;
+}
+
+.inv-petal-soft {
+    filter: blur(1.2px);
 }
 
 .inv-sparkle {
     position: absolute;
     border-radius: 9999px;
-    background: radial-gradient(circle, #ffffff 0%, color-mix(in srgb, var(--color-accent) 75%, transparent) 60%, transparent 100%);
-    animation: invSparkleTwinkle var(--sparkle-dur, 4.5s) ease-in-out infinite;
+    background: radial-gradient(circle, #fffdf4 0%, color-mix(in srgb, var(--color-accent) 80%, #f5d380) 48%, transparent 100%);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--color-accent) 65%, #fff5d6);
+    animation: invBokehRise var(--sparkle-dur, 5.5s) ease-in-out infinite;
     will-change: transform, opacity;
+}
+
+/* --------------------------------------------------------------------------
+   Flapping Animated Watercolor Butterflies
+   -------------------------------------------------------------------------- */
+.inv-butterfly {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 34px;
+    height: 30px;
+    pointer-events: none;
+    perspective: 220px;
+    will-change: transform, opacity;
+    filter: drop-shadow(0 4px 6px rgba(40, 14, 24, 0.25));
+}
+
+.inv-butterfly-a {
+    animation: invFlyPathA 15.5s ease-in-out infinite;
+    animation-delay: -2.5s;
+}
+
+.inv-butterfly-b {
+    animation: invFlyPathB 18.2s ease-in-out infinite;
+    animation-delay: -9.5s;
+}
+
+.inv-butterfly-c {
+    animation: invFlyPathC 16.8s ease-in-out infinite;
+    animation-delay: -5.8s;
+}
+
+.inv-wing-left {
+    transform-origin: 20px 18px;
+    animation: invWingFlapL var(--flap-dur, 0.42s) ease-in-out infinite;
+}
+
+.inv-wing-right {
+    transform-origin: 20px 18px;
+    animation: invWingFlapR var(--flap-dur, 0.42s) ease-in-out infinite;
 }
 
 /* Small petals used in Admin Editor mobile preview */
 .inv-preview-petal {
     position: absolute;
-    width: 7px;
-    height: 10px;
+    width: 8px;
+    height: 11px;
     border-radius: 65% 35% 70% 30%;
-    background: color-mix(in srgb, var(--color-accent) 85%, #ffffff);
-    opacity: 0.7;
-    animation: invGentleFloat 3.6s ease-in-out infinite;
+    background: linear-gradient(135deg, #f8d4df, #c86f86);
+    opacity: 0.85;
+    animation: invGentleFloat 3.2s ease-in-out infinite;
 }
 
-/* Arched / scalloped portrait frame */
+/* --------------------------------------------------------------------------
+   Katsudoto-Style Ornate Scalloped Botanical Portrait Frame
+   -------------------------------------------------------------------------- */
 .inv-arch-frame {
     position: relative;
     display: inline-block;
-    padding: 7px;
+    padding: 8px;
     border-radius: 130px 130px 1.25rem 1.25rem;
-    border: 1.5px solid color-mix(in srgb, var(--color-accent) 72%, transparent);
+    border: 2px solid var(--color-primary);
     background: linear-gradient(
         180deg,
-        color-mix(in srgb, var(--color-accent) 22%, transparent),
-        color-mix(in srgb, var(--color-surface) 92%, transparent)
+        color-mix(in srgb, var(--color-accent) 28%, #ffffff),
+        color-mix(in srgb, var(--color-surface) 95%, #ffffff)
     );
     box-shadow:
-        0 12px 28px -8px color-mix(in srgb, var(--color-primary) 28%, transparent),
-        inset 0 0 0 3px color-mix(in srgb, var(--color-surface) 80%, transparent);
+        0 0 0 4px color-mix(in srgb, var(--color-accent) 34%, transparent),
+        0 18px 36px -10px color-mix(in srgb, var(--color-primary) 35%, transparent);
+}
+
+.inv-arch-frame::before {
+    content: "";
+    position: absolute;
+    inset: -7px;
+    border-radius: 138px 138px 1.65rem 1.65rem;
+    border: 1.5px dashed color-mix(in srgb, var(--color-accent) 75%, var(--color-primary));
+    pointer-events: none;
+}
+
+.inv-arch-photo {
+    transition: transform 1.35s cubic-bezier(0.22, 1, 0.36, 1);
+    transform: scale(1.12);
+}
+
+.inv-animated [data-page-section].is-in-view .inv-arch-photo {
+    transform: scale(1);
 }
 
 .inv-animated .inv-card-elevated {
-    border: 1px solid color-mix(in srgb, var(--color-accent) 38%, transparent);
+    border: 1.5px solid color-mix(in srgb, var(--color-accent) 46%, transparent);
+    background-color: color-mix(in srgb, var(--color-surface) 92%, transparent);
+    backdrop-filter: blur(8px);
     box-shadow:
-        0 14px 36px -14px rgba(15, 23, 42, 0.25),
-        inset 0 1px 0 color-mix(in srgb, #ffffff 55%, transparent);
+        0 18px 42px -14px rgba(15, 23, 42, 0.28),
+        0 0 0 1px color-mix(in srgb, #ffffff 45%, transparent) inset;
 }
 
 /* Shimmer highlight on primary CTA button */
@@ -276,13 +651,15 @@
     content: "";
     position: absolute;
     inset: 0;
-    width: 45%;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.36), transparent);
-    animation: invShimmerSweep 3.8s ease-in-out infinite;
+    width: 48%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+    animation: invShimmerSweep 3.2s ease-in-out infinite;
     pointer-events: none;
 }
 
-/* Spinning vinyl record music toggle (Katsudoto-inspired) */
+/* --------------------------------------------------------------------------
+   Spinning Vinyl Record Music Player + Floating Musical Notes
+   -------------------------------------------------------------------------- */
 .inv-vinyl-spin {
     animation: invVinylSpin 5s linear infinite;
 }
@@ -290,7 +667,7 @@
 .inv-vinyl-disc {
     background:
         radial-gradient(circle at center, #ffffff 0 6%, var(--color-primary) 7% 28%, var(--color-accent) 29% 32%, #18181b 33% 44%, #27272a 45% 47%, #09090b 48% 60%, #27272a 61% 63%, #09090b 64% 78%, #27272a 79% 81%, #09090b 82% 100%);
-    animation: invVinylSpin 4.6s linear infinite;
+    animation: invVinylSpin 4.2s linear infinite;
     animation-play-state: paused;
 }
 
@@ -299,29 +676,56 @@
 }
 
 .inv-vinyl-shell.is-playing {
-    animation: invVinylPulse 2.4s ease-in-out infinite;
+    animation: invVinylPulse 2.2s ease-in-out infinite;
+}
+
+.inv-music-note {
+    position: absolute;
+    bottom: 85%;
+    left: 50%;
+    pointer-events: none;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--color-accent);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+    animation: invNoteFloat 2.6s ease-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .inv-animated [data-page-section] [data-anim] {
+    .inv-animated [data-page-section] [data-anim],
+    .inv-animated [data-page-section] .inv-curtain-left,
+    .inv-animated [data-page-section] .inv-curtain-right,
+    .inv-animated [data-page-section] .inv-vines-top,
+    .inv-animated [data-page-section] .inv-bouquet-bottom,
+    .inv-arch-photo {
         opacity: 1 !important;
         transform: none !important;
         transition: none !important;
     }
 
     .inv-animated .inv-bg-kenburns,
+    .inv-garland-img-l,
+    .inv-garland-img-r,
+    .inv-vines-img,
+    .inv-bouquet-img,
     .inv-ornament-tl,
     .inv-ornament-tr,
     .inv-ornament-bl,
     .inv-ornament-br,
     .inv-float-gentle,
+    .inv-monogram-halo,
+    .inv-countdown-sec,
     .inv-petal,
     .inv-sparkle,
+    .inv-butterfly,
+    .inv-wing-left,
+    .inv-wing-right,
     .inv-preview-petal,
     .inv-btn-shimmer::after,
     .inv-vinyl-spin,
     .inv-vinyl-disc,
-    .inv-vinyl-shell {
+    .inv-vinyl-shell,
+    .inv-music-note {
         animation: none !important;
     }
 }
