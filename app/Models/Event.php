@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\InvitationMode;
 use App\Enums\PaxRule;
 use App\Models\Concerns\BelongsToOrganization;
 use Carbon\CarbonInterface;
@@ -24,6 +25,7 @@ class Event extends Model
     protected $fillable = [
         'organization_id',
         'theme_id',
+        'invitation_mode',
         'name',
         'groom_name',
         'bride_name',
@@ -61,6 +63,7 @@ class Event extends Model
             'reception_date' => 'datetime',
             'rsvp_deadline' => 'datetime',
             'pax_rule' => PaxRule::class,
+            'invitation_mode' => InvitationMode::class,
             'allow_rsvp_without_code' => 'boolean',
             'wish_moderation' => 'boolean',
             'is_published' => 'boolean',
@@ -308,6 +311,16 @@ class Event extends Model
         }
 
         return $base;
+    }
+
+    public function isAnimatedInvitation(): bool
+    {
+        return ($this->invitation_mode ?? InvitationMode::Standard) === InvitationMode::Animated;
+    }
+
+    public function invitationModeValue(): string
+    {
+        return ($this->invitation_mode ?? InvitationMode::Standard)->value;
     }
 
     public function isRsvpDeadlinePassed(?CarbonInterface $now = null): bool

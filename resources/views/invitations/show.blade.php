@@ -41,7 +41,11 @@
         }
     </style>
 </head>
-<body class="invitation-root antialiased">
+@php
+    $isAnimated = (bool) ($isAnimated ?? $event->isAnimatedInvitation());
+    $invitationMode = $invitationMode ?? $event->invitationModeValue();
+@endphp
+<body class="invitation-root antialiased {{ $isAnimated ? 'inv-animated' : 'inv-standard' }}" data-invitation-mode="{{ $invitationMode }}">
     @php
         $coverMedia = $mediaGrouped['cover'];
         $groomMedia = $mediaGrouped['groom'];
@@ -75,6 +79,7 @@
         x-data="publicInvitation({
             eventId: {{ $event->id }},
             initiallyOpened: {{ (! $hasCoverSection || session('rsvp_success') || $errors->any() || request()->has('wish_page')) ? 'true' : 'false' }},
+            isAnimated: {{ $isAnimated ? 'true' : 'false' }},
             countdownTarget: @js($countdownTarget),
             tracks: @js($musicTracks),
             gallery: @js($galleryMedia->map(fn ($g) => ['url' => $g->url(), 'caption' => $g->caption ?? $g->title ?? ''])->values())
@@ -87,11 +92,17 @@
         <aside
             x-cloak
             x-show="opened"
-            x-transition.opacity.duration.500ms
-            class="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:right-[460px] lg:z-20 lg:flex lg:flex-col lg:justify-between lg:p-10 xl:p-14 text-white overflow-hidden"
-            style="{{ $leftShowcaseStyle }}"
+            x-transition.opacity.duration.700ms
+            class="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:right-[460px] lg:z-20 lg:flex lg:flex-col lg:justify-between lg:p-10 xl:p-14 text-white overflow-hidden {{ $isAnimated ? 'inv-aside-active' : '' }}"
+            @if (! $isAnimated) style="{{ $leftShowcaseStyle }}" @endif
         >
-            <div class="max-w-xl">
+            @if ($isAnimated)
+                <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $leftShowcaseStyle }}" aria-hidden="true"></div>
+                @include('invitations.partials.animated-ornaments', ['type' => 'cover-arch'])
+                @include('invitations.partials.animated-ornaments', ['type' => 'corners', 'tone' => 'light'])
+                @include('invitations.partials.animated-ornaments', ['type' => 'petals'])
+            @endif
+            <div class="relative z-20 max-w-xl">
                 <p class="text-xs font-semibold uppercase tracking-[0.28em] text-white/85">
                     Undangan Pernikahan
                 </p>
@@ -105,7 +116,7 @@
                 @endif
             </div>
 
-            <div class="pb-14 text-xs text-white/75 space-y-1">
+            <div class="relative z-20 pb-14 text-xs text-white/75 space-y-1">
                 @if ($content['hashtag'])
                     <p class="font-semibold tracking-wider text-white/90">{{ $content['hashtag'] }}</p>
                 @endif
@@ -115,35 +126,80 @@
             </div>
         </aside>
 
-        <!-- Floating Mini Music Player (kanan bawah di HP, kiri bawah di desktop) -->
+        @if ($isAnimated)
+            <!-- Ambient Floating Petals & Sparkles Overlay (hanya pada Mode Animasi) -->
+            <div
+                x-cloak
+                x-show="opened"
+                class="pointer-events-none fixed inset-y-0 left-1/2 z-30 w-full max-w-[460px] -translate-x-1/2 overflow-hidden lg:left-auto lg:right-0 lg:w-[460px] lg:max-w-none lg:translate-x-0"
+                aria-hidden="true"
+            >
+                @include('invitations.partials.animated-ornaments', ['type' => 'petals'])
+            </div>
+        @endif
+
+        <!-- Floating Music Player (Vinyl Record berputar untuk Mode Animasi; Pill ringkas untuk Mode Standard) -->
         <template x-if="opened && tracks.length > 0">
-            <div class="fixed bottom-4 right-4 lg:bottom-6 lg:left-6 lg:right-auto z-40 flex items-center gap-2 rounded-full border border-white/20 px-3 py-2 text-xs text-white shadow-xl backdrop-blur-md" style="background-color: var(--color-overlay);">
-                <button
-                    type="button"
-                    @click="toggleMusic()"
-                    class="flex h-8 w-8 items-center justify-center rounded-full"
-                    style="background-color: var(--color-primary);"
-                    :aria-label="playing ? 'Jeda musik' : 'Putar musik'"
-                >
-                    <span x-text="playing ? '❚❚' : '▶'"></span>
-                </button>
-                <div class="max-w-[140px]">
-                    <template x-if="tracks.length === 1">
-                        <span class="block truncate font-medium" x-text="currentTrackTitle()"></span>
-                    </template>
-                    <template x-if="tracks.length > 1">
-                        <select
-                            x-model.number="selectedTrackId"
-                            @change="switchTrack()"
-                            class="w-full truncate border-0 bg-transparent p-0 text-xs font-medium text-white focus:ring-0"
+            @if ($isAnimated)
+                <div class="fixed bottom-4 left-4 lg:bottom-6 lg:left-6 z-40 flex items-center gap-2.5">
+                    <button
+                        type="button"
+                        @click="toggleMusic()"
+                        :class="playing ? 'is-playing' : ''"
+                        class="inv-vinyl-shell group relative flex h-12 w-12 items-center justify-center rounded-full border border-white/35 bg-black/75 p-0.5 shadow-xl transition hover:scale-105 focus:outline-none"
+                        :aria-label="playing ? 'Jeda musik' : 'Putar musik'"
+                        :title="currentTrackTitle()"
+                    >
+                        <span
+                            :class="playing ? 'is-playing' : ''"
+                            class="inv-vinyl-disc flex h-full w-full items-center justify-center rounded-full"
                         >
-                            <template x-for="track in tracks" :key="track.id">
-                                <option :value="track.id" class="text-slate-900" x-text="track.title"></option>
-                            </template>
-                        </select>
+                            <span class="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-white/90 text-[8px] font-bold text-slate-900 shadow-xs" x-text="playing ? '❚❚' : '▶'"></span>
+                        </span>
+                    </button>
+                    <template x-if="tracks.length > 1">
+                        <div class="max-w-[140px] rounded-full border border-white/25 px-3 py-1.5 text-xs text-white shadow-lg backdrop-blur-md" style="background-color: var(--color-overlay);">
+                            <select
+                                x-model.number="selectedTrackId"
+                                @change="switchTrack()"
+                                class="w-full truncate border-0 bg-transparent p-0 text-xs font-medium text-white focus:ring-0"
+                            >
+                                <template x-for="track in tracks" :key="track.id">
+                                    <option :value="track.id" class="text-slate-900" x-text="track.title"></option>
+                                </template>
+                            </select>
+                        </div>
                     </template>
                 </div>
-            </div>
+            @else
+                <div class="fixed bottom-4 right-4 lg:bottom-6 lg:left-6 lg:right-auto z-40 flex items-center gap-2 rounded-full border border-white/20 px-3 py-2 text-xs text-white shadow-xl backdrop-blur-md" style="background-color: var(--color-overlay);">
+                    <button
+                        type="button"
+                        @click="toggleMusic()"
+                        class="flex h-8 w-8 items-center justify-center rounded-full"
+                        style="background-color: var(--color-primary);"
+                        :aria-label="playing ? 'Jeda musik' : 'Putar musik'"
+                    >
+                        <span x-text="playing ? '❚❚' : '▶'"></span>
+                    </button>
+                    <div class="max-w-[140px]">
+                        <template x-if="tracks.length === 1">
+                            <span class="block truncate font-medium" x-text="currentTrackTitle()"></span>
+                        </template>
+                        <template x-if="tracks.length > 1">
+                            <select
+                                x-model.number="selectedTrackId"
+                                @change="switchTrack()"
+                                class="w-full truncate border-0 bg-transparent p-0 text-xs font-medium text-white focus:ring-0"
+                            >
+                                <template x-for="track in tracks" :key="track.id">
+                                    <option :value="track.id" class="text-slate-900" x-text="track.title"></option>
+                                </template>
+                            </select>
+                        </template>
+                    </div>
+                </div>
+            @endif
         </template>
 
         <!-- Kolom Konten Undangan (Fullscreen sebelum dibuka; kolom kanan 460px scroll snap ketat per halaman setelah dibuka) -->
@@ -173,7 +229,13 @@
                 $bgStyle = $bgMedia
                     ? "background-image: linear-gradient(var(--color-overlay), var(--color-overlay)), url('".e($bgMedia->url())."'); background-size: cover; background-position: center;"
                     : '';
-                $pageSectionClass = 'relative flex min-h-full min-h-dvh w-full snap-start snap-always flex-col justify-center px-6 py-12';
+                $sectionInlineStyle = $isAnimated ? '' : $bgStyle;
+                $pageSectionClass = 'relative flex min-h-full min-h-dvh w-full snap-start snap-always flex-col justify-center px-6 py-12'.($isAnimated ? ' overflow-hidden' : '');
+                $cardBaseClass = 'theme-surface my-auto shadow-sm'.($isAnimated ? ' inv-card-elevated relative z-20' : '');
+                $ornamentTone = $bgMedia ? 'light' : 'accent';
+                $coverBgStyle = $coverMedia
+                    ? "background-image: linear-gradient(var(--color-overlay), var(--color-overlay)), url('".e($coverMedia->url())."'); background-size: cover; background-position: center;"
+                    : ($bgStyle ?: 'background: linear-gradient(var(--color-overlay), var(--color-overlay)), linear-gradient(155deg, var(--color-primary), var(--color-accent));');
             @endphp
 
             @if ($sKey === 'cover')
@@ -181,35 +243,50 @@
                 <section
                     id="section-cover"
                     x-show="!opened"
+                    @if ($isAnimated)
+                        x-transition:leave="transition duration-700 ease-out"
+                        x-transition:leave-start="opacity-100 scale-100"
+                        x-transition:leave-end="opacity-0 scale-105"
+                    @endif
                     :data-page-section="opened ? null : 'true'"
                     data-page-section="true"
-                    class="relative flex min-h-full min-h-dvh w-full snap-start snap-always flex-col items-center justify-between px-6 py-12 text-center text-white overflow-hidden"
-                    style="{{ $coverMedia
-                        ? "background-image: linear-gradient(var(--color-overlay), var(--color-overlay)), url('".e($coverMedia->url())."'); background-size: cover; background-position: center;"
-                        : ($bgStyle ?: 'background: linear-gradient(var(--color-overlay), var(--color-overlay)), linear-gradient(155deg, var(--color-primary), var(--color-accent));') }}"
+                    class="{{ $isAnimated
+                        ? 'fixed inset-0 z-30 flex min-h-full min-h-dvh w-full flex-col items-center justify-between px-6 py-12 text-center text-white overflow-hidden'
+                        : 'relative flex min-h-full min-h-dvh w-full snap-start snap-always flex-col items-center justify-between px-6 py-12 text-center text-white overflow-hidden' }}"
+                    @if (! $isAnimated) style="{{ $coverBgStyle }}" @endif
                 >
-                    <div class="relative z-10 pt-6">
+                    @if ($isAnimated)
+                        <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $coverBgStyle }}" aria-hidden="true"></div>
+                        @include('invitations.partials.animated-ornaments', ['type' => 'cover-arch'])
+                        @include('invitations.partials.animated-ornaments', ['type' => 'corners', 'tone' => 'light'])
+                        @include('invitations.partials.animated-ornaments', ['type' => 'petals'])
+                    @endif
+
+                    <div class="relative z-20 pt-6" data-anim="fade-down">
                         <p class="text-[11px] font-semibold uppercase tracking-[0.28em] opacity-85">Undangan Pernikahan</p>
                         @if ($content['monogram'])
-                            <div class="mx-auto mt-4 flex h-14 w-14 items-center justify-center rounded-full border border-white/40 font-heading text-lg font-bold">
+                            <div class="mx-auto mt-4 flex h-14 w-14 items-center justify-center rounded-full border border-white/40 font-heading text-lg font-bold {{ $isAnimated ? 'inv-float-gentle bg-white/10 backdrop-blur-xs shadow-lg' : '' }}">
                                 {{ $content['monogram'] }}
                             </div>
                         @endif
                     </div>
 
-                    <div class="relative z-10 my-8 max-w-2xl space-y-3">
+                    <div class="relative z-20 my-8 max-w-2xl space-y-3" data-anim="zoom-in" data-anim-delay="200">
                         <h1
                             :class="opened ? 'font-heading text-4xl font-bold leading-tight tracking-wide sm:text-5xl' : 'font-heading text-4xl font-bold leading-tight tracking-wide sm:text-5xl lg:text-6xl'"
                             class="font-heading text-4xl font-bold leading-tight tracking-wide sm:text-5xl"
                         >
                             {{ $content['couple_title'] }}
                         </h1>
+                        @if ($isAnimated)
+                            @include('invitations.partials.animated-ornaments', ['type' => 'divider', 'tone' => 'light'])
+                        @endif
                         <p class="text-sm opacity-90">
                             {{ $event->event_date?->translatedFormat('l, d F Y') }}
                         </p>
                     </div>
 
-                    <div class="relative z-10 w-full max-w-xs">
+                    <div class="relative z-20 w-full max-w-xs" data-anim="fade-up" data-anim-delay="420">
                         <div x-show="!opened" class="space-y-4 rounded-2xl border border-white/25 bg-black/25 p-5 backdrop-blur-xs">
                             <p class="text-xs uppercase tracking-widest opacity-80">Kepada Yth.</p>
                             <p class="font-heading text-xl font-semibold">
@@ -221,7 +298,7 @@
                             <button
                                 type="button"
                                 @click="openInvitation()"
-                                class="theme-primary-btn inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold shadow-lg transition hover:opacity-95"
+                                class="theme-primary-btn inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold shadow-lg transition hover:opacity-95 {{ $isAnimated ? 'inv-btn-shimmer' : '' }}"
                             >
                                 <span>Buka Undangan</span>
                             </button>
@@ -231,21 +308,32 @@
 
             @elseif ($sKey === 'quote')
                 <!-- 2. KUTIPAN, MONOGRAM & HASHTAG -->
-                <section id="section-quote" data-page-section="true" class="{{ $pageSectionClass }} text-center" style="{{ $bgStyle }}">
-                    <div class="theme-surface my-auto p-7 shadow-sm" style="border: 1px solid color-mix(in srgb, var(--color-accent) 25%, transparent);">
+                <section id="section-quote" data-page-section="true" class="{{ $pageSectionClass }} text-center" style="{{ $sectionInlineStyle }}">
+                    @if ($isAnimated)
+                        @if ($bgMedia)
+                            <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $bgStyle }}" aria-hidden="true"></div>
+                        @endif
+                        @include('invitations.partials.animated-ornaments', ['type' => 'corners', 'tone' => $ornamentTone])
+                    @endif
+                    <div class="{{ $cardBaseClass }} p-7 {{ $isAnimated ? 'rounded-t-[3rem]' : '' }}" style="border: 1px solid color-mix(in srgb, var(--color-accent) 30%, transparent);">
                         @if ($content['monogram'])
-                            <p class="font-heading text-3xl font-bold theme-primary-text">{{ $content['monogram'] }}</p>
+                            <p class="font-heading text-3xl font-bold theme-primary-text" data-anim="zoom-in">{{ $content['monogram'] }}</p>
+                        @endif
+                        @if ($isAnimated)
+                            <div data-anim="fade-up" data-anim-delay="100">
+                                @include('invitations.partials.animated-ornaments', ['type' => 'divider', 'tone' => 'accent'])
+                            </div>
                         @endif
                         @if ($content['quote'])
-                            <blockquote class="mt-5 text-sm italic leading-relaxed theme-muted-text">
+                            <blockquote class="mt-5 text-sm italic leading-relaxed theme-muted-text" data-anim="fade-up" data-anim-delay="200">
                                 &ldquo;{{ $content['quote'] }}&rdquo;
                             </blockquote>
                         @endif
                         @if ($content['quote_source'])
-                            <p class="mt-3 text-xs font-semibold theme-primary-text">{{ $content['quote_source'] }}</p>
+                            <p class="mt-3 text-xs font-semibold theme-primary-text" data-anim="fade-up" data-anim-delay="300">{{ $content['quote_source'] }}</p>
                         @endif
                         @if ($content['hashtag'])
-                            <p class="mt-5 inline-block rounded-full px-3.5 py-1 text-xs font-semibold" style="background-color: color-mix(in srgb, var(--color-accent) 18%, transparent); color: var(--color-primary);">
+                            <p class="mt-5 inline-block rounded-full px-3.5 py-1 text-xs font-semibold" style="background-color: color-mix(in srgb, var(--color-accent) 18%, transparent); color: var(--color-primary);" data-anim="zoom-in" data-anim-delay="420">
                                 {{ $content['hashtag'] }}
                             </p>
                         @endif
@@ -254,22 +342,46 @@
 
             @elseif ($sKey === 'groom')
                 <!-- 3. MEMPELAI PRIA -->
-                <section id="section-groom" data-page-section="true" class="{{ $pageSectionClass }} text-center" style="{{ $bgStyle }}">
-                    <div class="theme-surface my-auto p-7 shadow-sm">
-                        <p class="text-[11px] font-semibold uppercase tracking-[0.24em] theme-muted-text">Mempelai Pria</p>
-                        @if ($groomMedia)
-                            <img
-                                src="{{ $groomMedia->thumbnailUrl() }}"
-                                srcset="{{ $groomMedia->thumbnailUrl() }} 768w, {{ $groomMedia->url() }} 1600w"
-                                sizes="(max-width: 460px) 240px, 280px"
-                                alt="{{ $content['groom_full_name'] }}"
-                                loading="lazy"
-                                class="mx-auto mt-5 h-64 w-52 sm:h-72 sm:w-56 rounded-t-full rounded-b-2xl object-cover shadow-lg ring-4 ring-white/70"
-                            />
+                <section id="section-groom" data-page-section="true" class="{{ $pageSectionClass }} text-center" style="{{ $sectionInlineStyle }}">
+                    @if ($isAnimated)
+                        @if ($bgMedia)
+                            <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $bgStyle }}" aria-hidden="true"></div>
                         @endif
-                        <h2 class="mt-5 font-heading text-2xl sm:text-3xl font-bold theme-primary-text">{{ $content['groom_full_name'] ?: $event->groom_name }}</h2>
+                        @include('invitations.partials.animated-ornaments', ['type' => 'corners', 'tone' => $ornamentTone])
+                    @endif
+                    <div class="{{ $cardBaseClass }} p-7">
+                        <p class="text-[11px] font-semibold uppercase tracking-[0.24em] theme-muted-text" data-anim="fade-down">Mempelai Pria</p>
+                        @if ($groomMedia)
+                            @if ($isAnimated)
+                                <div class="inv-arch-frame mx-auto mt-5" data-anim="zoom-in" data-anim-delay="100">
+                                    <img
+                                        src="{{ $groomMedia->thumbnailUrl() }}"
+                                        srcset="{{ $groomMedia->thumbnailUrl() }} 768w, {{ $groomMedia->url() }} 1600w"
+                                        sizes="(max-width: 460px) 240px, 280px"
+                                        alt="{{ $content['groom_full_name'] }}"
+                                        loading="lazy"
+                                        class="h-64 w-52 sm:h-72 sm:w-56 rounded-t-[124px] rounded-b-xl object-cover"
+                                    />
+                                </div>
+                            @else
+                                <img
+                                    src="{{ $groomMedia->thumbnailUrl() }}"
+                                    srcset="{{ $groomMedia->thumbnailUrl() }} 768w, {{ $groomMedia->url() }} 1600w"
+                                    sizes="(max-width: 460px) 240px, 280px"
+                                    alt="{{ $content['groom_full_name'] }}"
+                                    loading="lazy"
+                                    class="mx-auto mt-5 h-64 w-52 sm:h-72 sm:w-56 rounded-t-full rounded-b-2xl object-cover shadow-lg ring-4 ring-white/70"
+                                />
+                            @endif
+                        @endif
+                        @if ($isAnimated)
+                            <div class="mt-3" data-anim="fade-up" data-anim-delay="200">
+                                @include('invitations.partials.animated-ornaments', ['type' => 'divider', 'tone' => 'accent'])
+                            </div>
+                        @endif
+                        <h2 class="mt-5 font-heading text-2xl sm:text-3xl font-bold theme-primary-text" data-anim="slide-right" data-anim-delay="300">{{ $content['groom_full_name'] ?: $event->groom_name }}</h2>
                         @if ($content['groom_parents'])
-                            <p class="mt-2.5 text-xs leading-relaxed theme-muted-text">{{ $content['groom_parents'] }}</p>
+                            <p class="mt-2.5 text-xs leading-relaxed theme-muted-text" data-anim="fade-up" data-anim-delay="420">{{ $content['groom_parents'] }}</p>
                         @endif
                         @if ($content['groom_instagram'])
                             <a
@@ -278,6 +390,8 @@
                                 rel="noopener"
                                 class="mt-4 inline-flex items-center rounded-full border px-4 py-1.5 text-xs font-semibold theme-primary-text"
                                 style="border-color: color-mix(in srgb, var(--color-primary) 35%, transparent);"
+                                data-anim="fade-up"
+                                data-anim-delay="540"
                             >
                                 {{ '@' . $content['groom_instagram'] }}
                             </a>
@@ -287,22 +401,46 @@
 
             @elseif ($sKey === 'bride')
                 <!-- 4. MEMPELAI WANITA -->
-                <section id="section-bride" data-page-section="true" class="{{ $pageSectionClass }} text-center" style="{{ $bgStyle }}">
-                    <div class="theme-surface my-auto p-7 shadow-sm">
-                        <p class="text-[11px] font-semibold uppercase tracking-[0.24em] theme-muted-text">Mempelai Wanita</p>
-                        @if ($brideMedia)
-                            <img
-                                src="{{ $brideMedia->thumbnailUrl() }}"
-                                srcset="{{ $brideMedia->thumbnailUrl() }} 768w, {{ $brideMedia->url() }} 1600w"
-                                sizes="(max-width: 460px) 240px, 280px"
-                                alt="{{ $content['bride_full_name'] }}"
-                                loading="lazy"
-                                class="mx-auto mt-5 h-64 w-52 sm:h-72 sm:w-56 rounded-t-full rounded-b-2xl object-cover shadow-lg ring-4 ring-white/70"
-                            />
+                <section id="section-bride" data-page-section="true" class="{{ $pageSectionClass }} text-center" style="{{ $sectionInlineStyle }}">
+                    @if ($isAnimated)
+                        @if ($bgMedia)
+                            <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $bgStyle }}" aria-hidden="true"></div>
                         @endif
-                        <h2 class="mt-5 font-heading text-2xl sm:text-3xl font-bold theme-primary-text">{{ $content['bride_full_name'] ?: $event->bride_name }}</h2>
+                        @include('invitations.partials.animated-ornaments', ['type' => 'corners', 'tone' => $ornamentTone])
+                    @endif
+                    <div class="{{ $cardBaseClass }} p-7">
+                        <p class="text-[11px] font-semibold uppercase tracking-[0.24em] theme-muted-text" data-anim="fade-down">Mempelai Wanita</p>
+                        @if ($brideMedia)
+                            @if ($isAnimated)
+                                <div class="inv-arch-frame mx-auto mt-5" data-anim="zoom-in" data-anim-delay="100">
+                                    <img
+                                        src="{{ $brideMedia->thumbnailUrl() }}"
+                                        srcset="{{ $brideMedia->thumbnailUrl() }} 768w, {{ $brideMedia->url() }} 1600w"
+                                        sizes="(max-width: 460px) 240px, 280px"
+                                        alt="{{ $content['bride_full_name'] }}"
+                                        loading="lazy"
+                                        class="h-64 w-52 sm:h-72 sm:w-56 rounded-t-[124px] rounded-b-xl object-cover"
+                                    />
+                                </div>
+                            @else
+                                <img
+                                    src="{{ $brideMedia->thumbnailUrl() }}"
+                                    srcset="{{ $brideMedia->thumbnailUrl() }} 768w, {{ $brideMedia->url() }} 1600w"
+                                    sizes="(max-width: 460px) 240px, 280px"
+                                    alt="{{ $content['bride_full_name'] }}"
+                                    loading="lazy"
+                                    class="mx-auto mt-5 h-64 w-52 sm:h-72 sm:w-56 rounded-t-full rounded-b-2xl object-cover shadow-lg ring-4 ring-white/70"
+                                />
+                            @endif
+                        @endif
+                        @if ($isAnimated)
+                            <div class="mt-3" data-anim="fade-up" data-anim-delay="200">
+                                @include('invitations.partials.animated-ornaments', ['type' => 'divider', 'tone' => 'accent'])
+                            </div>
+                        @endif
+                        <h2 class="mt-5 font-heading text-2xl sm:text-3xl font-bold theme-primary-text" data-anim="slide-left" data-anim-delay="300">{{ $content['bride_full_name'] ?: $event->bride_name }}</h2>
                         @if ($content['bride_parents'])
-                            <p class="mt-2.5 text-xs leading-relaxed theme-muted-text">{{ $content['bride_parents'] }}</p>
+                            <p class="mt-2.5 text-xs leading-relaxed theme-muted-text" data-anim="fade-up" data-anim-delay="420">{{ $content['bride_parents'] }}</p>
                         @endif
                         @if ($content['bride_instagram'])
                             <a
@@ -311,6 +449,8 @@
                                 rel="noopener"
                                 class="mt-4 inline-flex items-center rounded-full border px-4 py-1.5 text-xs font-semibold theme-primary-text"
                                 style="border-color: color-mix(in srgb, var(--color-primary) 35%, transparent);"
+                                data-anim="fade-up"
+                                data-anim-delay="540"
                             >
                                 {{ '@' . $content['bride_instagram'] }}
                             </a>
@@ -320,32 +460,43 @@
 
             @elseif ($sKey === 'countdown')
                 <!-- 5. COUNTDOWN & SIMPAN TANGGAL -->
-                <section id="section-countdown" data-page-section="true" class="{{ $pageSectionClass }} text-center" style="{{ $bgStyle }}">
-                    <div class="theme-surface my-auto p-6 shadow-sm">
-                        <p class="text-[11px] font-semibold uppercase tracking-[0.22em] theme-muted-text">Menghitung Hari</p>
-                        <h2 class="mt-1 font-heading text-2xl font-bold theme-primary-text">Menuju Hari Bahagia</h2>
-                        <p class="mt-1 text-xs theme-muted-text">Zona waktu Asia/Jakarta (WIB)</p>
+                <section id="section-countdown" data-page-section="true" class="{{ $pageSectionClass }} text-center" style="{{ $sectionInlineStyle }}">
+                    @if ($isAnimated)
+                        @if ($bgMedia)
+                            <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $bgStyle }}" aria-hidden="true"></div>
+                        @endif
+                        @include('invitations.partials.animated-ornaments', ['type' => 'corners', 'tone' => $ornamentTone])
+                    @endif
+                    <div class="{{ $cardBaseClass }} p-6">
+                        <p class="text-[11px] font-semibold uppercase tracking-[0.22em] theme-muted-text" data-anim="fade-down">Menghitung Hari</p>
+                        <h2 class="mt-1 font-heading text-2xl font-bold theme-primary-text" data-anim="zoom-in" data-anim-delay="100">Menuju Hari Bahagia</h2>
+                        @if ($isAnimated)
+                            <div data-anim="fade-up" data-anim-delay="100">
+                                @include('invitations.partials.animated-ornaments', ['type' => 'divider', 'tone' => 'accent'])
+                            </div>
+                        @endif
+                        <p class="mt-1 text-xs theme-muted-text" data-anim="fade-up" data-anim-delay="200">Zona waktu Asia/Jakarta (WIB)</p>
 
                         <div class="mt-5 grid grid-cols-4 gap-2">
-                            <div class="rounded-xl p-3" style="background-color: var(--color-bg);">
+                            <div class="rounded-xl p-3" style="background-color: var(--color-bg);" data-anim="flip-up" data-anim-delay="200">
                                 <span class="block font-heading text-2xl font-bold theme-primary-text" x-text="countdown.days">0</span>
                                 <span class="text-[11px] theme-muted-text">Hari</span>
                             </div>
-                            <div class="rounded-xl p-3" style="background-color: var(--color-bg);">
+                            <div class="rounded-xl p-3" style="background-color: var(--color-bg);" data-anim="flip-up" data-anim-delay="300">
                                 <span class="block font-heading text-2xl font-bold theme-primary-text" x-text="countdown.hours">0</span>
                                 <span class="text-[11px] theme-muted-text">Jam</span>
                             </div>
-                            <div class="rounded-xl p-3" style="background-color: var(--color-bg);">
+                            <div class="rounded-xl p-3" style="background-color: var(--color-bg);" data-anim="flip-up" data-anim-delay="420">
                                 <span class="block font-heading text-2xl font-bold theme-primary-text" x-text="countdown.minutes">0</span>
                                 <span class="text-[11px] theme-muted-text">Menit</span>
                             </div>
-                            <div class="rounded-xl p-3" style="background-color: var(--color-bg);">
+                            <div class="rounded-xl p-3" style="background-color: var(--color-bg);" data-anim="flip-up" data-anim-delay="540">
                                 <span class="block font-heading text-2xl font-bold theme-primary-text" x-text="countdown.seconds">0</span>
                                 <span class="text-[11px] theme-muted-text">Detik</span>
                             </div>
                         </div>
 
-                        <div class="mt-5 flex flex-col gap-2 sm:flex-row">
+                        <div class="mt-5 flex flex-col gap-2 sm:flex-row" data-anim="fade-up" data-anim-delay="660">
                             <a
                                 href="{{ route('invitations.calendar', $event->slug) }}"
                                 class="theme-primary-btn flex-1 rounded-xl px-4 py-2.5 text-xs font-semibold"
@@ -367,16 +518,29 @@
 
             @elseif ($sKey === 'events')
                 <!-- 6. RANGKAIAN SESI ACARA -->
-                <section id="section-events" data-page-section="true" class="{{ $pageSectionClass }}" style="{{ $bgStyle }}">
-                    <div class="my-auto w-full">
-                        <div class="mb-6 text-center">
+                <section id="section-events" data-page-section="true" class="{{ $pageSectionClass }}" style="{{ $sectionInlineStyle }}">
+                    @if ($isAnimated)
+                        @if ($bgMedia)
+                            <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $bgStyle }}" aria-hidden="true"></div>
+                        @endif
+                        @include('invitations.partials.animated-ornaments', ['type' => 'corners', 'tone' => $ornamentTone])
+                    @endif
+                    <div class="my-auto w-full {{ $isAnimated ? 'relative z-20' : '' }}">
+                        <div class="mb-6 text-center" data-anim="fade-down">
                             <p class="text-[11px] font-semibold uppercase tracking-[0.22em] theme-muted-text">Rangkaian Acara</p>
                             <h2 class="mt-1 font-heading text-2xl font-bold theme-primary-text">Waktu &amp; Lokasi</h2>
+                            @if ($isAnimated)
+                                @include('invitations.partials.animated-ornaments', ['type' => 'divider', 'tone' => $ornamentTone])
+                            @endif
                         </div>
 
                         <div class="space-y-4">
-                            @foreach ($content['sessions'] as $session)
-                                <div class="theme-surface p-5 text-center shadow-sm">
+                            @foreach ($content['sessions'] as $sessionIdx => $session)
+                                <div
+                                    class="theme-surface p-5 text-center shadow-sm {{ $isAnimated ? 'inv-card-elevated' : '' }}"
+                                    data-anim="{{ $sessionIdx % 2 === 0 ? 'slide-left' : 'slide-right' }}"
+                                    data-anim-delay="{{ min(540, 200 + ($sessionIdx * 160)) }}"
+                                >
                                     <h3 class="font-heading text-xl font-bold theme-primary-text">{{ $session['title'] ?? 'Acara' }}</h3>
                                     @if (! empty($session['date']))
                                         <p class="mt-2 text-sm font-semibold">
@@ -412,8 +576,11 @@
 
             @elseif ($sKey === 'rsvp')
                 <!-- 7. FORM RSVP & UCAPAN -->
-                <section id="section-rsvp" data-page-section="true" class="{{ $pageSectionClass }}" style="{{ $bgStyle }}">
-                    <div class="theme-surface my-auto p-6 shadow-sm">
+                <section id="section-rsvp" data-page-section="true" class="{{ $pageSectionClass }}" style="{{ $sectionInlineStyle }}">
+                    @if ($isAnimated && $bgMedia)
+                        <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $bgStyle }}" aria-hidden="true"></div>
+                    @endif
+                    <div class="{{ $cardBaseClass }} p-6" data-anim="fade-up" data-anim-delay="100">
                         <div class="text-center">
                             <p class="text-[11px] font-semibold uppercase tracking-[0.22em] theme-muted-text">Konfirmasi Kehadiran</p>
                             <h2 class="mt-1 font-heading text-2xl font-bold theme-primary-text">RSVP &amp; Ucapan</h2>
@@ -575,21 +742,28 @@
 
             @elseif ($sKey === 'wishes')
                 <!-- 8. DAFTAR UCAPAN & DOA (Paginasi + Waktu Relatif) -->
-                <section id="section-wishes" data-page-section="true" class="{{ $pageSectionClass }}" style="{{ $bgStyle }}">
-                    <div class="my-auto w-full">
-                        <div class="mb-5 text-center">
+                <section id="section-wishes" data-page-section="true" class="{{ $pageSectionClass }}" style="{{ $sectionInlineStyle }}">
+                    @if ($isAnimated && $bgMedia)
+                        <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $bgStyle }}" aria-hidden="true"></div>
+                    @endif
+                    <div class="my-auto w-full {{ $isAnimated ? 'relative z-20' : '' }}">
+                        <div class="mb-5 text-center" data-anim="fade-down">
                             <p class="text-[11px] font-semibold uppercase tracking-[0.22em] theme-muted-text">Doa &amp; Harapan</p>
                             <h2 class="mt-1 font-heading text-2xl font-bold theme-primary-text">Ucapan Tamu</h2>
                         </div>
 
                         @if ($wishes->isEmpty())
-                            <div class="theme-surface p-6 text-center text-xs theme-muted-text shadow-sm">
+                            <div class="theme-surface p-6 text-center text-xs theme-muted-text shadow-sm {{ $isAnimated ? 'inv-card-elevated' : '' }}" data-anim="fade-up" data-anim-delay="200">
                                 Belum ada ucapan yang tercatat.
                             </div>
                         @else
                             <div class="space-y-3">
-                                @foreach ($wishes as $wish)
-                                    <div class="theme-surface p-4 shadow-xs">
+                                @foreach ($wishes as $wishIdx => $wish)
+                                    <div
+                                        class="theme-surface p-4 shadow-xs {{ $isAnimated ? 'inv-card-elevated' : '' }}"
+                                        data-anim="fade-up"
+                                        data-anim-delay="{{ [100, 200, 300, 420][$wishIdx] ?? 420 }}"
+                                    >
                                         <div class="flex items-center justify-between gap-2">
                                             <span class="text-sm font-bold theme-primary-text">{{ $wish->sender_name }}</span>
                                             <span class="text-[11px] theme-muted-text">{{ $wish->created_at?->diffForHumans() }}</span>
@@ -600,7 +774,7 @@
                             </div>
 
                             @if ($wishes->hasPages())
-                                <div class="mt-4">
+                                <div class="mt-4" data-anim="fade-up" data-anim-delay="540">
                                     {{ $wishes->fragment('section-wishes')->links() }}
                                 </div>
                             @endif
@@ -610,17 +784,24 @@
 
             @elseif ($sKey === 'gallery')
                 <!-- 9. GALERI GESER HORIZONTAL + LIGHTBOX + CERITA CINTA -->
-                <section id="section-gallery" data-page-section="true" class="{{ $pageSectionClass }}" style="{{ $bgStyle }}">
-                    <div class="my-auto w-full">
+                <section id="section-gallery" data-page-section="true" class="{{ $pageSectionClass }}" style="{{ $sectionInlineStyle }}">
+                    @if ($isAnimated && $bgMedia)
+                        <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $bgStyle }}" aria-hidden="true"></div>
+                    @endif
+                    <div class="my-auto w-full {{ $isAnimated ? 'relative z-20' : '' }}">
                         @if (count($content['stories']) > 0)
                             <div class="mb-8">
-                                <div class="mb-4 text-center">
+                                <div class="mb-4 text-center" data-anim="fade-down">
                                     <p class="text-[11px] font-semibold uppercase tracking-[0.22em] theme-muted-text">Perjalanan Kami</p>
                                     <h2 class="mt-1 font-heading text-2xl font-bold theme-primary-text">Kisah Cinta</h2>
                                 </div>
                                 <div class="space-y-3">
-                                    @foreach ($content['stories'] as $story)
-                                        <div class="theme-surface p-4 shadow-xs">
+                                    @foreach ($content['stories'] as $storyIdx => $story)
+                                        <div
+                                            class="theme-surface p-4 shadow-xs {{ $isAnimated ? 'inv-card-elevated' : '' }}"
+                                            data-anim="{{ $storyIdx % 2 === 0 ? 'slide-left' : 'slide-right' }}"
+                                            data-anim-delay="{{ [100, 200, 300][$storyIdx] ?? 300 }}"
+                                        >
                                             <div class="flex items-center justify-between gap-2">
                                                 <h3 class="font-heading text-base font-bold theme-primary-text">{{ $story['title'] ?? '' }}</h3>
                                                 @if (! empty($story['date']))
@@ -637,17 +818,17 @@
                         @endif
 
                         @if ($galleryMedia->isNotEmpty())
-                            <div class="mb-4 text-center">
+                            <div class="mb-4 text-center" data-anim="fade-up" data-anim-delay="200">
                                 <p class="text-[11px] font-semibold uppercase tracking-[0.22em] theme-muted-text">Momen Berharga</p>
                                 <h2 class="mt-1 font-heading text-2xl font-bold theme-primary-text">Galeri Foto</h2>
                             </div>
 
-                            <div class="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2">
+                            <div class="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2" data-anim="zoom-in" data-anim-delay="300">
                                 @foreach ($galleryMedia as $idx => $photo)
                                     <button
                                         type="button"
                                         @click="openLightbox({{ $idx }})"
-                                        class="w-64 shrink-0 snap-center overflow-hidden rounded-2xl shadow-sm focus:outline-none"
+                                        class="w-64 shrink-0 snap-center overflow-hidden rounded-2xl shadow-sm focus:outline-none {{ $isAnimated ? 'ring-1 ring-white/30 transition hover:scale-[1.02]' : '' }}"
                                     >
                                         <img
                                             src="{{ $photo->thumbnailUrl() }}"
@@ -666,16 +847,26 @@
 
             @elseif ($sKey === 'gift')
                 <!-- 10. HADIAH: KARTU REKENING + OPSIONAL QRIS -->
-                <section id="section-gift" data-page-section="true" class="{{ $pageSectionClass }} text-center" style="{{ $bgStyle }}">
-                    <div class="my-auto w-full">
-                        <div class="mb-5">
+                <section id="section-gift" data-page-section="true" class="{{ $pageSectionClass }} text-center" style="{{ $sectionInlineStyle }}">
+                    @if ($isAnimated)
+                        @if ($bgMedia)
+                            <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $bgStyle }}" aria-hidden="true"></div>
+                        @endif
+                        @include('invitations.partials.animated-ornaments', ['type' => 'corners', 'tone' => $ornamentTone])
+                    @endif
+                    <div class="my-auto w-full {{ $isAnimated ? 'relative z-20' : '' }}">
+                        <div class="mb-5" data-anim="fade-down">
                             <p class="text-[11px] font-semibold uppercase tracking-[0.22em] theme-muted-text">Tanda Kasih</p>
                             <h2 class="mt-1 font-heading text-2xl font-bold theme-primary-text">Hadiah Digital</h2>
                         </div>
 
                         <div class="space-y-3">
-                            @foreach ($content['bank_accounts'] as $acc)
-                                <div class="theme-surface p-5 shadow-sm">
+                            @foreach ($content['bank_accounts'] as $accIdx => $acc)
+                                <div
+                                    class="theme-surface p-5 shadow-sm {{ $isAnimated ? 'inv-card-elevated' : '' }}"
+                                    data-anim="flip-up"
+                                    data-anim-delay="{{ [100, 200, 300][$accIdx] ?? 300 }}"
+                                >
                                     <p class="text-xs font-bold uppercase tracking-wider theme-muted-text">{{ $acc['bank'] ?? 'Bank' }}</p>
                                     <p class="mt-1 font-mono text-lg font-bold tracking-wider">{{ $acc['account_number'] ?? '' }}</p>
                                     <p class="mt-0.5 text-xs theme-muted-text">a.n. {{ $acc['account_name'] ?? '' }}</p>
@@ -690,7 +881,7 @@
                             @endforeach
 
                             @if ($qrisMedia)
-                                <div class="theme-surface p-5 shadow-sm">
+                                <div class="theme-surface p-5 shadow-sm {{ $isAnimated ? 'inv-card-elevated' : '' }}" data-anim="zoom-in" data-anim-delay="420">
                                     <p class="text-xs font-bold uppercase tracking-wider theme-muted-text">QRIS</p>
                                     <img
                                         src="{{ $qrisMedia->thumbnailUrl() }}"
@@ -706,11 +897,22 @@
 
             @elseif ($sKey === 'closing')
                 <!-- 11. PENUTUP -->
-                <section id="section-closing" data-page-section="true" class="{{ $pageSectionClass }} text-center" style="{{ $bgStyle }}">
-                    <div class="theme-surface my-auto p-7 shadow-sm">
-                        <p class="text-xs leading-relaxed theme-muted-text">{{ $content['closing_text'] }}</p>
-                        <h2 class="mt-5 font-heading text-2xl sm:text-3xl font-bold theme-primary-text">{{ $content['couple_title'] }}</h2>
-                        <p class="mt-6 text-[11px] theme-muted-text">
+                <section id="section-closing" data-page-section="true" class="{{ $pageSectionClass }} text-center" style="{{ $sectionInlineStyle }}">
+                    @if ($isAnimated)
+                        @if ($bgMedia)
+                            <div class="inv-bg-kenburns pointer-events-none absolute inset-0 bg-cover bg-center" style="{{ $bgStyle }}" aria-hidden="true"></div>
+                        @endif
+                        @include('invitations.partials.animated-ornaments', ['type' => 'corners', 'tone' => $ornamentTone])
+                    @endif
+                    <div class="{{ $cardBaseClass }} p-7 {{ $isAnimated ? 'rounded-t-[3rem]' : '' }}">
+                        @if ($isAnimated)
+                            <div data-anim="fade-down">
+                                @include('invitations.partials.animated-ornaments', ['type' => 'divider', 'tone' => 'accent'])
+                            </div>
+                        @endif
+                        <p class="text-xs leading-relaxed theme-muted-text" data-anim="fade-up" data-anim-delay="100">{{ $content['closing_text'] }}</p>
+                        <h2 class="mt-5 font-heading text-2xl sm:text-3xl font-bold theme-primary-text" data-anim="zoom-in" data-anim-delay="300">{{ $content['couple_title'] }}</h2>
+                        <p class="mt-6 text-[11px] theme-muted-text" data-anim="fade-up" data-anim-delay="420">
                             Dikelola oleh {{ $event->organization?->name ?? 'EO' }}
                         </p>
                     </div>
@@ -748,9 +950,11 @@
     </div>
 
     <script>
-        function publicInvitation({ eventId, initiallyOpened, countdownTarget, tracks, gallery }) {
+        function publicInvitation({ eventId, initiallyOpened, isAnimated = false, countdownTarget, tracks, gallery }) {
             return {
                 opened: Boolean(initiallyOpened),
+                isAnimated: Boolean(isAnimated),
+                sectionObserver: null,
                 tracks: tracks,
                 selectedTrackId: tracks[0]?.id ?? null,
                 audio: null,
@@ -788,6 +992,79 @@
                             });
                         }
                     }
+                    if (this.isAnimated) {
+                        this.setupSectionAnimations();
+                    }
+                },
+
+                setupSectionAnimations() {
+                    const scroller = this.$refs.pageScroller;
+                    if (!scroller) return;
+
+                    const coverEl = document.getElementById('section-cover');
+                    if (coverEl && !this.opened) {
+                        requestAnimationFrame(() => {
+                            requestAnimationFrame(() => {
+                                coverEl.classList.add('is-in-view');
+                            });
+                        });
+                    }
+
+                    if (typeof IntersectionObserver === 'undefined') {
+                        scroller.querySelectorAll('[data-page-section]').forEach((el) => el.classList.add('is-in-view'));
+                        return;
+                    }
+
+                    if (this.sectionObserver) {
+                        this.sectionObserver.disconnect();
+                    }
+
+                    this.sectionObserver = new IntersectionObserver(
+                        (entries) => {
+                            if (!this.opened) return;
+                            entries.forEach((entry) => {
+                                if (entry.target.id === 'section-cover') return;
+                                if (entry.intersectionRatio >= 0.4) {
+                                    entry.target.classList.add('is-in-view');
+                                } else if (entry.intersectionRatio < 0.08) {
+                                    entry.target.classList.remove('is-in-view');
+                                }
+                            });
+                        },
+                        {
+                            root: scroller,
+                            threshold: [0.05, 0.4, 0.65],
+                        }
+                    );
+
+                    scroller.querySelectorAll('[data-page-section="true"]').forEach((sectionEl) => {
+                        if (sectionEl.id !== 'section-cover') {
+                            this.sectionObserver.observe(sectionEl);
+                        }
+                    });
+
+                    if (this.opened) {
+                        this.activateVisibleSection();
+                    }
+                },
+
+                activateVisibleSection() {
+                    if (!this.isAnimated) return;
+                    const scroller = this.$refs.pageScroller;
+                    if (!scroller) return;
+                    const sections = Array.from(scroller.querySelectorAll('[data-page-section="true"]'))
+                        .filter((el) => el.id !== 'section-cover');
+                    if (sections.length === 0) return;
+
+                    const idx = this.findCurrentSectionIndex(sections, scroller.scrollTop, scroller.clientHeight || window.innerHeight);
+                    const active = sections[idx];
+                    if (active) {
+                        requestAnimationFrame(() => {
+                            requestAnimationFrame(() => {
+                                active.classList.add('is-in-view');
+                            });
+                        });
+                    }
                 },
 
                 scrollToElement(el) {
@@ -811,6 +1088,9 @@
                             scroller.scrollTo({ top: targetTop, behavior: 'instant' });
                         }
                         scroller.style.scrollSnapType = '';
+                        if (this.isAnimated) {
+                            el.classList.add('is-in-view');
+                        }
                     };
 
                     this._onScrollEndCleanup = () => scroller.removeEventListener('scrollend', restoreSnap);
@@ -985,6 +1265,10 @@
                     this.$nextTick(() => {
                         if (this.$refs.pageScroller) {
                             this.$refs.pageScroller.scrollTo({ top: 0, behavior: 'instant' });
+                        }
+                        if (this.isAnimated) {
+                            this.setupSectionAnimations();
+                            setTimeout(() => this.activateVisibleSection(), 160);
                         }
                     });
                 },

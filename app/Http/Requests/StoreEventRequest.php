@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\InvitationMode;
 use App\Enums\PaxRule;
 use App\Models\Event;
 use App\Models\Organization;
@@ -25,6 +26,7 @@ class StoreEventRequest extends FormRequest
         $this->merge([
             'slug' => Str::slug((string) $rawSlug),
             'organization_id' => $this->resolveOrganizationId(),
+            'invitation_mode' => $this->input('invitation_mode') ?: InvitationMode::Standard->value,
             'is_published' => $this->boolean('is_published'),
             'allow_rsvp_without_code' => $this->boolean('allow_rsvp_without_code'),
             'wish_moderation' => $this->boolean('wish_moderation'),
@@ -77,6 +79,7 @@ class StoreEventRequest extends FormRequest
             'maps_url' => ['nullable', 'url', 'max:500'],
             'rsvp_deadline' => ['nullable', 'date', 'before_or_equal:event_date'],
             'pax_rule' => ['required', Rule::enum(PaxRule::class)],
+            'invitation_mode' => ['required', Rule::enum(InvitationMode::class)],
             'allow_rsvp_without_code' => ['boolean'],
             'wish_moderation' => ['boolean'],
             'is_published' => ['boolean'],

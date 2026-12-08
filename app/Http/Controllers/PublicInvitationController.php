@@ -133,6 +133,8 @@ class PublicInvitationController extends Controller
             'mediaGrouped' => $mediaGrouped,
             'wishes' => $wishes,
             'isAdminPreview' => $isAdminPreview,
+            'invitationMode' => $event->invitationModeValue(),
+            'isAnimated' => $event->isAnimatedInvitation(),
         ]);
     }
 

@@ -11,6 +11,7 @@
             contentData: @js($content),
             sectionsData: @js($sections),
             initialThemeId: @js($event->theme_id),
+            initialInvitationMode: @js($event->invitationModeValue()),
             initialTokens: @js($resolvedTokens),
             themesList: @js($themes->map(fn ($t) => ['id' => $t->id, 'name' => $t->name, 'tokens' => $t->default_tokens, 'is_preset' => $t->is_preset])->values()),
             reorderUrl: @js(route('events.media.reorder', $event)),
@@ -476,8 +477,40 @@
         <div x-show="panel === 'theme'" class="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <div class="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs lg:col-span-7">
                 <div>
-                    <h2 class="text-base font-bold text-slate-900">Tema &amp; Kustomisasi CSS Variables</h2>
-                    <p class="mt-0.5 text-xs text-slate-500">Ganti preset kapan saja tanpa kehilangan konten, atau buat palet kustom dari 2–3 warna.</p>
+                    <h2 class="text-base font-bold text-slate-900">Tema, Mode Undangan &amp; Kustomisasi CSS Variables</h2>
+                    <p class="mt-0.5 text-xs text-slate-500">Pilih gaya Standard atau Animasi, ganti preset kapan saja tanpa kehilangan konten, atau buat palet kustom dari 2–3 warna.</p>
+                </div>
+
+                <!-- Pilihan Jenis Undangan: Standard vs Animasi -->
+                <div class="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-700">Jenis Undangan</span>
+                        <span
+                            class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+                            :class="invitationMode === 'animated' ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-700'"
+                            x-text="invitationMode === 'animated' ? 'Mode Animasi Aktif' : 'Mode Standard Aktif'"
+                        ></span>
+                    </div>
+                    <div class="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                        @foreach ($invitationModes ?? \App\Enums\InvitationMode::cases() as $mode)
+                            <button
+                                type="button"
+                                @click="invitationMode = '{{ $mode->value }}'"
+                                :class="invitationMode === '{{ $mode->value }}'
+                                    ? 'border-indigo-600 bg-indigo-50/70 ring-1 ring-indigo-600'
+                                    : 'border-slate-200 bg-white hover:bg-slate-50'"
+                                class="rounded-xl border p-3.5 text-left transition"
+                            >
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-bold text-slate-900">{{ $mode->label() }}</span>
+                                    @if ($mode->value === 'animated')
+                                        <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">Katsudoto FX</span>
+                                    @endif
+                                </div>
+                                <p class="mt-1 text-[11px] leading-relaxed text-slate-500">{{ $mode->description() }}</p>
+                            </button>
+                        @endforeach
+                    </div>
                 </div>
 
                 <!-- Pilihan 5 Preset + Tema Organisasi -->
@@ -593,6 +626,7 @@
                     @csrf
                     @method('PATCH')
                     <input type="hidden" name="theme_id" :value="selectedThemeId || ''" />
+                    <input type="hidden" name="invitation_mode" :value="invitationMode" />
                     <template x-for="(val, key) in tokens" :key="key">
                         <input type="hidden" :name="`theme_tokens[${key}]`" :value="val" />
                     </template>
@@ -612,19 +646,44 @@
 
             <!-- Live Mobile Preview -->
             <div class="flex flex-col items-center rounded-2xl border border-slate-200/80 bg-slate-100/80 p-6 lg:col-span-5">
-                <p class="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">Pratinjau Langsung Versi Mobile (360px)</p>
-                <div class="w-full max-w-[360px] overflow-hidden rounded-[2rem] border-[6px] border-slate-800 shadow-2xl" :style="previewCssVars()">
-                    <div class="min-h-[540px]" style="background-color: var(--color-bg); color: var(--color-text); font-family: var(--font-body);">
-                        <div class="px-5 py-12 text-center text-white" style="background: linear-gradient(var(--color-overlay), var(--color-overlay)), linear-gradient(135deg, var(--color-primary), var(--color-accent));">
-                            <p class="text-[10px] uppercase tracking-[0.25em] opacity-85">Undangan Pernikahan</p>
-                            <h3 class="mt-2 text-3xl font-bold" style="font-family: var(--font-heading);" x-text="content.couple_title || 'Pasangan'"></h3>
-                            <p class="mt-2 text-xs opacity-90">Kepada Yth. Budi Santoso</p>
-                            <span class="mt-4 inline-block rounded-full px-4 py-1.5 text-xs font-semibold text-white" style="background-color: var(--color-primary);">
+                <div class="mb-3 flex items-center gap-2">
+                    <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Pratinjau Langsung Versi Mobile (360px)</p>
+                    <span
+                        class="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+                        :class="invitationMode === 'animated' ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-700'"
+                        x-text="invitationMode === 'animated' ? 'Animasi' : 'Standard'"
+                    ></span>
+                </div>
+                <div class="relative w-full max-w-[360px] overflow-hidden rounded-[2rem] border-[6px] border-slate-800 shadow-2xl" :style="previewCssVars()">
+                    <div class="relative min-h-[540px]" style="background-color: var(--color-bg); color: var(--color-text); font-family: var(--font-body);">
+                        <div class="relative overflow-hidden px-5 py-12 text-center text-white" style="background: linear-gradient(var(--color-overlay), var(--color-overlay)), linear-gradient(135deg, var(--color-primary), var(--color-accent));">
+                            <template x-if="invitationMode === 'animated'">
+                                <div class="pointer-events-none absolute inset-3 rounded-t-[110px] rounded-b-2xl border border-white/30"></div>
+                            </template>
+                            <template x-if="invitationMode === 'animated'">
+                                <div class="pointer-events-none absolute inset-0">
+                                    <span class="inv-preview-petal left-6 top-8"></span>
+                                    <span class="inv-preview-petal right-8 top-14" style="animation-delay: 1.2s;"></span>
+                                    <span class="inv-preview-petal left-1/3 top-20" style="animation-delay: 2.1s;"></span>
+                                </div>
+                            </template>
+                            <p class="relative z-10 text-[10px] uppercase tracking-[0.25em] opacity-85">Undangan Pernikahan</p>
+                            <h3 class="relative z-10 mt-2 text-3xl font-bold" style="font-family: var(--font-heading);" x-text="content.couple_title || 'Pasangan'"></h3>
+                            <p class="relative z-10 mt-2 text-xs opacity-90">Kepada Yth. Budi Santoso</p>
+                            <span
+                                class="relative z-10 mt-4 inline-block rounded-full px-4 py-1.5 text-xs font-semibold text-white"
+                                :class="invitationMode === 'animated' ? 'inv-btn-shimmer shadow-lg' : ''"
+                                style="background-color: var(--color-primary);"
+                            >
                                 Buka Undangan
                             </span>
                         </div>
                         <div class="space-y-4 p-5">
-                            <div class="rounded-2xl p-4 text-center shadow-xs" style="background-color: var(--color-surface);">
+                            <div
+                                class="relative rounded-2xl p-4 text-center shadow-xs transition"
+                                :class="invitationMode === 'animated' ? 'rounded-t-[2.5rem] ring-1 ring-inset' : ''"
+                                :style="invitationMode === 'animated' ? 'background-color: var(--color-surface); --tw-ring-color: var(--color-accent);' : 'background-color: var(--color-surface);'"
+                            >
                                 <p class="text-xs italic" style="color: var(--color-muted);" x-text="content.quote ? '“' + content.quote.slice(0, 90) + '...”' : ''"></p>
                                 <h4 class="mt-3 text-lg font-bold" style="font-family: var(--font-heading); color: var(--color-primary);">
                                     {{ $event->venue ?: 'Lokasi Acara' }}
@@ -634,6 +693,11 @@
                                 </button>
                             </div>
                         </div>
+                        <template x-if="invitationMode === 'animated'">
+                            <div class="pointer-events-none absolute bottom-3 left-3 flex h-9 w-9 items-center justify-center rounded-full shadow-lg inv-vinyl-spin" style="background: radial-gradient(circle, var(--color-accent) 0 22%, #111827 24% 48%, #27272a 50% 56%, #09090b 58% 100%);">
+                                <span class="h-1.5 w-1.5 rounded-full bg-white"></span>
+                            </div>
+                        </template>
                     </div>
                 </div>
             </div>
@@ -641,7 +705,7 @@
     </div>
 
     <script>
-        function eventEditor({ initialPanel, contentData, sectionsData, initialThemeId, initialTokens, themesList, reorderUrl, saveOrgThemeUrl, csrfToken }) {
+        function eventEditor({ initialPanel, contentData, sectionsData, initialThemeId, initialInvitationMode, initialTokens, themesList, reorderUrl, saveOrgThemeUrl, csrfToken }) {
             return {
                 panel: initialPanel || 'content',
                 content: contentData,
@@ -650,6 +714,7 @@
                 bankAccounts: contentData.bank_accounts || [],
                 sections: sectionsData || [],
                 selectedThemeId: initialThemeId,
+                invitationMode: initialInvitationMode || 'standard',
                 tokens: { ...initialTokens },
                 themesList: themesList || [],
                 newOrgThemeName: '',

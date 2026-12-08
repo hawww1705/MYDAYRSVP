@@ -258,6 +258,35 @@
         </div>
 
         <div>
+            <x-input-label value="Jenis Undangan (Standard vs Animasi)" />
+            <div class="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                @foreach ($invitationModes ?? \App\Enums\InvitationMode::cases() as $mode)
+                    <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-4 transition has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/50">
+                        <input
+                            type="radio"
+                            name="invitation_mode"
+                            value="{{ $mode->value }}"
+                            @checked(old('invitation_mode', $isEdit ? $event->invitationModeValue() : 'standard') === $mode->value)
+                            class="mt-0.5 text-indigo-600 focus:ring-indigo-500"
+                        />
+                        <div class="min-w-0">
+                            <span class="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                                <span>{{ $mode->label() }}</span>
+                                @if ($mode->value === 'animated')
+                                    <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-800">Premium FX</span>
+                                @endif
+                            </span>
+                            <span class="mt-0.5 block text-xs text-slate-500">
+                                {{ $mode->description() }}
+                            </span>
+                        </div>
+                    </label>
+                @endforeach
+            </div>
+            <x-input-error :messages="$errors->get('invitation_mode')" class="mt-1.5" />
+        </div>
+
+        <div>
             <x-input-label value="Aturan Jumlah Pax" />
             <div class="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 @foreach ($paxRules as $rule)

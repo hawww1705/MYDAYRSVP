@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\InvitationMode;
 use App\Enums\PaxRule;
 use App\Models\Event;
 use App\Models\Organization;
@@ -23,6 +24,7 @@ class EventFactory extends Factory
         return [
             'organization_id' => Organization::factory(),
             'theme_id' => null,
+            'invitation_mode' => InvitationMode::Standard,
             'name' => $name,
             'groom_name' => $groom,
             'bride_name' => $bride,

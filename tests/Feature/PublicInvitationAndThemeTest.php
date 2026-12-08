@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\InvitationMode;
 use App\Enums\MediaCollection;
 use App\Models\Event;
 use App\Models\Guest;
@@ -307,4 +308,90 @@ test('invalid theme color tokens such as dash fall back to readable default surf
         ->assertOk()
         ->assertSee('--color-surface: #FFFFFF;', false)
         ->assertDontSee('--color-surface: -;', false);
+});
+
+test('event supports switching between standard and animated invitation mode across form, editor, and public page', function () {
+    $org = Organization::factory()->create();
+    $admin = User::factory()->forOrganization($org)->create();
+
+    // 1. Buat event baru langsung dalam mode Animasi melalui form event
+    $this->actingAs($admin)
+        ->post(route('events.store'), [
+            'name' => 'Pernikahan Vino & Ivelle',
+            'slug' => 'vino-ivelle-animasi',
+            'groom_name' => 'Vino',
+            'bride_name' => 'Ivelle',
+            'event_date' => now()->addWeeks(4)->format('Y-m-d\TH:i'),
+            'pax_rule' => 'max_allocation',
+            'invitation_mode' => InvitationMode::Animated->value,
+            'is_published' => true,
+        ])
+        ->assertRedirect();
+
+    $event = Event::withoutGlobalScopes()->where('slug', 'vino-ivelle-animasi')->firstOrFail();
+    expect($event->invitation_mode)->toBe(InvitationMode::Animated)
+        ->and($event->isAnimatedInvitation())->toBeTrue();
+
+    // Tambahkan foto mempelai agar bingkai arch teruji
+    Media::withoutGlobalScopes()->create([
+        'organization_id' => $org->id,
+        'event_id' => $event->id,
+        'type' => 'image',
+        'collection' => MediaCollection::Groom,
+        'disk' => 'public',
+        'file_path' => 'demo/groom-raka.webp',
+        'mime_type' => 'image/webp',
+        'file_size' => 1024,
+        'sort_order' => 1,
+    ]);
+
+    // 2. Halaman publik mode Animasi menampilkan efek Katsudoto + tetap snap 1 halaman per layar
+    $this->get('/i/vino-ivelle-animasi')
+        ->assertOk()
+        ->assertSee('data-invitation-mode="animated"', false)
+        ->assertSee('inv-animated', false)
+        ->assertSee('inv-bg-kenburns', false)
+        ->assertSee('inv-ornament-tl', false)
+        ->assertSee('inv-petal', false)
+        ->assertSee('inv-arch-frame', false)
+        ->assertSee('inv-btn-shimmer', false)
+        ->assertSee('inv-vinyl-disc', false)
+        ->assertSee('setupSectionAnimations()', false)
+        ->assertSee('min-h-full min-h-dvh w-full snap-start snap-always', false);
+
+    // 3. Editor Tema menampilkan pilihan Standard vs Animasi dan bisa berpindah kembali ke Standard
+    $this->actingAs($admin)
+        ->get(route('events.editor.show', ['event' => $event, 'panel' => 'theme']))
+        ->assertOk()
+        ->assertSee('Undangan Standard')
+        ->assertSee('Undangan Animasi');
+
+    $this->actingAs($admin)
+        ->patch(route('events.editor.theme', $event), [
+            'theme_id' => null,
+            'invitation_mode' => InvitationMode::Standard->value,
+            'theme_tokens' => [
+                '--color-primary' => '#8C6239',
+            ],
+        ])
+        ->assertRedirect();
+
+    expect($event->fresh()->invitation_mode)->toBe(InvitationMode::Standard);
+
+    // 4. Halaman publik mode Standard tetap bersih tanpa ornamen/partikel/vinyl mode animasi
+    $this->get('/i/vino-ivelle-animasi')
+        ->assertOk()
+        ->assertSee('data-invitation-mode="standard"', false)
+        ->assertSee('inv-standard', false)
+        ->assertDontSee('inv-animated', false)
+        ->assertDontSee('inv-bg-kenburns', false)
+        ->assertDontSee('inv-ornament-tl', false)
+        ->assertDontSee('inv-vinyl-disc', false);
+
+    // 5. Nilai invitation_mode tidak valid ditolak validasi
+    $this->actingAs($admin)
+        ->patch(route('events.editor.theme', $event), [
+            'invitation_mode' => 'invalid-mode',
+        ])
+        ->assertSessionHasErrors('invitation_mode');
 });

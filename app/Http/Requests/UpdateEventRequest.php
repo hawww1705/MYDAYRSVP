@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\InvitationMode;
 use App\Enums\PaxRule;
 use App\Models\Event;
 use App\Models\Theme;
@@ -80,6 +81,7 @@ class UpdateEventRequest extends FormRequest
             'maps_url' => ['nullable', 'url', 'max:500'],
             'rsvp_deadline' => ['nullable', 'date', 'before_or_equal:event_date'],
             'pax_rule' => ['required', Rule::enum(PaxRule::class)],
+            'invitation_mode' => ['sometimes', 'required', Rule::enum(InvitationMode::class)],
             'allow_rsvp_without_code' => ['boolean'],
             'wish_moderation' => ['boolean'],
             'is_published' => ['boolean'],
